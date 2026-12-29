@@ -1,0 +1,14 @@
+# Keil MDK 编译产物与中间文件
+Output/
+RTE/
+DebugConfig/
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.map
+*.lst
+*.lnp
+*.dep
+*.uvguix.*
