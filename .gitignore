@@ -12,3 +12,6 @@ DebugConfig/
 *.lnp
 *.dep
 *.uvguix.*
+
+# 参考 PDF（体积大，不入库）
+资料/
