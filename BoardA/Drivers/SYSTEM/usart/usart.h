@@ -54,8 +54,8 @@
 #define USART_EN_RX                 1           /* 使能（1）/禁止（0）串口1接收 */
 
 
-extern uint8_t  g_usart_rx_buf[USART_REC_LEN];  /* 接收缓冲,最大USART_REC_LEN个字节.末字节为换行符 */
-extern uint16_t g_usart_rx_sta;                 /* 接收状态标记 */
+extern volatile uint8_t  g_usart_rx_buf[USART_REC_LEN];  /* 接收缓冲,最大USART_REC_LEN个字节.末字节为换行符 */
+extern volatile uint16_t g_usart_rx_sta;                 /* 接收状态标记 */
 
 void usart_init(uint32_t pclk2, uint32_t bound);/* 串口初始化函数 */
 

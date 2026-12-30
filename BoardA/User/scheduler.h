@@ -14,6 +14,7 @@ typedef struct
 
 void sched_init(void);                  /* 清空任务表 */
 void sched_tick_isr(void);              /* 1ms tick, 由 TIM6 中断调用 */
+uint32_t sched_now_ms(void);             /* 当前节拍，允许无符号回绕 */
 void sched_add(sched_task_t *t);        /* 注册任务 */
 void sched_run(void);                   /* 主循环调用 */
 

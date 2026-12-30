@@ -26,6 +26,24 @@
 #include "./SYSTEM/delay/delay.h"
 
 
+#define ADC_CALIBRATION_TIMEOUT_US  1000U
+#define ADC_CONVERSION_TIMEOUT_US    100U
+
+static uint8_t s_adc_ready;
+
+static uint8_t adc_wait_calibration(uint32_t mask)
+{
+    uint16_t remaining = ADC_CALIBRATION_TIMEOUT_US;
+
+    while ((ADC_ADCX->CR2 & mask) && remaining > 0)
+    {
+        delay_us(1);
+        remaining--;
+    }
+
+    return (ADC_ADCX->CR2 & mask) == 0;
+}
+
 /**
  * @brief       ADC初始化函数
  *   @note      本函数支持ADC1/ADC2任意通道, 但是不支持ADC3
@@ -36,6 +54,7 @@
  */
 void adc_init(void)
 {
+    s_adc_ready = 0;
     ADC_ADCX_CHY_GPIO_CLK_ENABLE(); /* IO口时钟使能 */
     ADC_ADCX_CHY_CLK_ENABLE();      /* ADC时钟使能 */
 
@@ -64,16 +83,19 @@ void adc_init(void)
     ADC_ADCX->SQR1 &= ~(0XF << 20); /* L[3:0]清零 */
     ADC_ADCX->SQR1 |= 0 << 20;      /* 1个转换在规则序列中 也就是只转换规则序列1 */
 
-    ADC_ADCX->CR2 |= 1 << 0;        /* 开启AD转换器 */
-
-    ADC_ADCX->CR2 |= 1 << 3;        /* 使能复位校准 */
-
-    while (ADC_ADCX->CR2 & 1 << 3); /* 等待校准结束 */
-
-    /* 该位由软件设置并由硬件清除  在校准寄存器被初始化后该位将被清除 */
-    ADC_ADCX->CR2 |= 1 << 2;        /* 开启AD校准 */
-
-    while (ADC_ADCX->CR2 & 1 << 2); /* 等待校准结束 */
+    ADC_ADCX->CR2 |= ADC_CR2_ADON;
+    delay_us(2);                            /* 等待 ADC 上电稳定 */
+    ADC_ADCX->CR2 |= ADC_CR2_RSTCAL;
+    if (adc_wait_calibration(ADC_CR2_RSTCAL))
+    {
+        ADC_ADCX->CR2 |= ADC_CR2_CAL;
+        if (adc_wait_calibration(ADC_CR2_CAL))
+        {
+            s_adc_ready = 1;
+            return;
+        }
+    }
+    ADC_ADCX->CR2 &= ~ADC_CR2_ADON;         /* 校准失败，禁止使用本次初始化 */
 }
 
 /**
@@ -89,54 +111,79 @@ void adc_init(void)
  */
 void adc_channel_set(ADC_TypeDef *adcx, uint8_t ch, uint8_t stime)
 {
+    if (ch > 17 || stime > 7)
+    {
+        return;
+    }
+
     if (ch < 10)    /* 通道0~9,使用SMPR2配置 */
     {
         adcx->SMPR2 &= ~(7 << (3 * ch));        /* 通道ch 采样时间清空 */
-        adcx->SMPR2 |= 7 << (3 * ch);           /* 通道ch 采样周期设置,周期越高精度越高 */
+        adcx->SMPR2 |= (uint32_t)stime << (3 * ch);           /* 通道ch 采样周期设置,周期越高精度越高 */
     }
     else    /* 通道10~17,使用SMPR1配置 */
     {
         adcx->SMPR1 &= ~(7 << (3 * (ch - 10))); /* 通道ch 采样时间清空 */
-        adcx->SMPR1 |= 7 << (3 * (ch - 10));    /* 通道ch 采样周期设置,周期越高精度越高 */
+        adcx->SMPR1 |= (uint32_t)stime << (3 * (ch - 10));    /* 通道ch 采样周期设置,周期越高精度越高 */
     }
 }
 
-/**
- * @brief       获得ADC转换后的结果
- * @param       ch: 通道号, 0~17
- * @retval      无
- */
+/* 返回 12 位采样值，初始化异常、通道非法或转换超时返回 ADC_RESULT_INVALID。 */
 uint32_t adc_get_result(uint8_t ch)
 {
-    adc_channel_set(ADC_ADCX, ch, 7);   /* 设置ADCX对应通道采样时间为239.5个时钟周期 */
+    uint16_t remaining = ADC_CONVERSION_TIMEOUT_US;
 
-    ADC_ADCX->SQR3 &= ~(0X1F << 5 * 0); /* 规则序列1通道清零 */
-    ADC_ADCX->SQR3 |= ch << (5 * 0);    /* 规则序列1 通道 = ch */
-    ADC_ADCX->CR2 |= 1 << 22;           /* 启动规则转换通道 */
-
-    while (!(ADC_ADCX->SR & 1 << 1));   /* 等待转换结束 */
-
-    return ADC_ADCX->DR;                /* 返回adc值 */
-}
-
-/**
- * @brief       获取通道ch的转换值，取times次,然后平均
- * @param       ch      : 通道号, 0~17
- * @param       times   : 获取次数
- * @retval      通道ch的times次转换结果平均值
- */
-uint32_t adc_get_result_average(uint8_t ch, uint8_t times)
-{
-    uint32_t temp_val = 0;
-    uint8_t t;
-
-    for (t = 0; t < times; t++)   /* 获取times次数据 */
+    if (!s_adc_ready || ch > 17)
     {
-        temp_val += adc_get_result(ch);
-        delay_ms(5);
+        return ADC_RESULT_INVALID;
     }
 
-    return temp_val / times;    /* 返回平均值 */
+    adc_channel_set(ADC_ADCX, ch, 7);
+    ADC_ADCX->SQR3 = (ADC_ADCX->SQR3 & ~0x1FU) | ch;
+    (void)ADC_ADCX->DR;                    /* 清除上一次转换的 EOC */
+    ADC_ADCX->CR2 |= ADC_CR2_SWSTART;
+    while (!(ADC_ADCX->SR & ADC_SR_EOC) && remaining > 0)
+    {
+        delay_us(1);
+        remaining--;
+    }
+
+    if (!(ADC_ADCX->SR & ADC_SR_EOC))
+    {
+        ADC_ADCX->CR2 &= ~ADC_CR2_ADON;    /* 停止异常转换，下次使用前重新初始化 */
+        s_adc_ready = 0;
+        return ADC_RESULT_INVALID;
+    }
+
+    return ADC_ADCX->DR;
+}
+
+uint32_t adc_get_result_average(uint8_t ch, uint8_t times)
+{
+    uint32_t total = 0;
+    uint32_t sample;
+    uint8_t t;
+
+    if (times == 0)
+    {
+        return ADC_RESULT_INVALID;
+    }
+
+    for (t = 0; t < times; t++)
+    {
+        sample = adc_get_result(ch);
+        if (sample == ADC_RESULT_INVALID)
+        {
+            return ADC_RESULT_INVALID;
+        }
+        total += sample;
+        if (t + 1 < times)
+        {
+            delay_ms(5);
+        }
+    }
+
+    return total / times;
 }
 
 

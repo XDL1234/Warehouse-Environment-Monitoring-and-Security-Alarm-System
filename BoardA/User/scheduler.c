@@ -17,6 +17,11 @@ void sched_tick_isr(void)
     s_tick++;
 }
 
+uint32_t sched_now_ms(void)
+{
+    return s_tick;
+}
+
 void sched_add(sched_task_t *t)
 {
     if (s_cnt < SCHED_MAX_TASK)

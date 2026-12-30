@@ -7,16 +7,14 @@
  * 战舰V4  BoardA（现场节点）引脚总览
  * ----------------------------------------------------------------------------
  *  模块        引脚                                说明
- *  LED0        PB5                                 板载红色 LED
- *  LED1        PE5                                 板载绿色 LED
+ *  LED0        PB5                                 板载红色 LED，模拟排风
+ *  LED1        PE5                                 板载绿色 LED，模拟照明
  *  BEEP        PB8                                 板载有源蜂鸣器
  *  DHT11       PG11                                U6 单总线座
  *  MQ-2 AO     PC0   (ADC1_IN10)                   进 ADC 前分压 ≤3.3V
  *  FLAME DO    PC1                                 火焰传感器
  *  PIR DO      PC2                                 HC-SR501
  *  RGB         PC3 / PC4 / PC5                     R / G / B
- *  RELAY1      PC6                                 排风
- *  RELAY2      PC7                                 照明
  *  NRF24L01    CE=PG8  CSN=PG7  IRQ=PG6            WIRELESS 座
  * --------------- 固定接口（板上座/硬件复用，不可改）---------------
  *  SPI2        PB13 SCK / PB14 MISO / PB15 MOSI    NRF24L01 与 25Q128 共用
@@ -53,6 +51,7 @@
 #define FLAME_GPIO_PORT                GPIOC
 #define FLAME_GPIO_PIN                 SYS_GPIO_PIN1
 #define FLAME_GPIO_CLK_ENABLE()        do{ RCC->APB2ENR |= 1 << 4; }while(0)   /* PC */
+#define FLAME_ACTIVE_LEVEL             0             /* DO 低电平触发 */
 
 /* -------------------------- PIR=PC2 -------------------------- */
 #define PIR_GPIO_PORT                  GPIOC
@@ -67,13 +66,17 @@
 #define RGB_B_GPIO_PORT                GPIOC
 #define RGB_B_GPIO_PIN                 SYS_GPIO_PIN5
 #define RGB_GPIO_CLK_ENABLE()          do{ RCC->APB2ENR |= 1 << 4; }while(0)
+#define RGB_ACTIVE_LEVEL               1             /* 共阴模块高电平点亮 */
 
-/* ---------------------- RELAY = PC6 / PC7 --------------------- */
+/* 旧版继电器驱动引脚，当前执行器由板载 LED 模拟。 */
 #define RELAY1_GPIO_PORT               GPIOC
 #define RELAY1_GPIO_PIN                SYS_GPIO_PIN6
-#define RELAY2_GPIO_PORT               GPIOC
-#define RELAY2_GPIO_PIN                SYS_GPIO_PIN7
 #define RELAY_GPIO_CLK_ENABLE()        do{ RCC->APB2ENR |= 1 << 4; }while(0)
+
+/* 确认模块触发极性后，在 Keil Define 里设置 RELAY1_ACTIVE_LEVEL=0 或 1。 */
+#if defined(RELAY1_ACTIVE_LEVEL) && (RELAY1_ACTIVE_LEVEL != 0) && (RELAY1_ACTIVE_LEVEL != 1)
+#error RELAY1_ACTIVE_LEVEL must be 0 or 1
+#endif
 
 /* -------------- NRF24L01: CE=PG8, CSN=PG7, IRQ=PG6 ------------ */
 #define NRF24L01_CE_GPIO_PORT          GPIOG
