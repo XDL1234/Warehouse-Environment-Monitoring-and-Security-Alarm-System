@@ -44,7 +44,7 @@ void spi2_init(void)
                  SYS_GPIO_MODE_AF, SYS_GPIO_OTYPE_PP, SYS_GPIO_SPEED_HIGH, SYS_GPIO_PUPD_PU);   /* SCK引脚模式设置(复用输出) */
 
     sys_gpio_set(SPI2_MISO_GPIO_PORT, SPI2_MISO_GPIO_PIN,
-                 SYS_GPIO_MODE_AF, SYS_GPIO_OTYPE_PP, SYS_GPIO_SPEED_HIGH, SYS_GPIO_PUPD_PU);   /* MISO引脚模式设置(复用输出) */
+                 SYS_GPIO_MODE_IN, SYS_GPIO_OTYPE_PP, SYS_GPIO_SPEED_HIGH, SYS_GPIO_PUPD_PU);   /* MISO输入 */
 
     sys_gpio_set(SPI2_MOSI_GPIO_PORT, SPI2_MOSI_GPIO_PIN,
                  SYS_GPIO_MODE_AF, SYS_GPIO_OTYPE_PP, SYS_GPIO_SPEED_HIGH, SYS_GPIO_PUPD_PU);   /* MOSI引脚模式设置(复用输出) */
@@ -62,7 +62,6 @@ void spi2_init(void)
     SPI2_SPI->CR1 = tempreg;        /* 设置CR1寄存器 */
     SPI2_SPI->CR1 |= 1 << 6;        /* SPE = 1      , 使能SPI */
 
-    spi2_read_write_byte(0xff);     /* 启动传输, 实际上就是产生8个时钟脉冲, 达到清空DR的作用, 非必需 */
 }
 
 /**
@@ -81,24 +80,36 @@ void spi2_set_speed(uint8_t speed)
     SPI2_SPI->CR1 |= 1 << 6;        /* SPE = 1          , SPI使能 */
 }
 
-/**
- * @brief       SPI2读写一个字节数据
- * @param       txdata  : 要发送的数据(1字节)
- * @retval      接收到的数据(1字节)
- */
-uint8_t spi2_read_write_byte(uint8_t txdata)
+/* 返回 0 表示 SPI 外设未能完成发送或接收。 */
+uint8_t spi2_transfer_byte(uint8_t data, uint8_t *received)
 {
-    while ((SPI2_SPI->SR & 1 << 1) == 0);   /* 等待发送区空 */
+    uint16_t remaining = 2000;
 
-    SPI2_SPI->DR = txdata;                  /* 发送一个byte */
+    while (!(SPI2_SPI->SR & SPI_SR_TXE))
+    {
+        if (--remaining == 0)
+        {
+            return 0;
+        }
+    }
 
-    while ((SPI2_SPI->SR & 1 << 0) == 0);   /* 等待接收完一个byte */
+    SPI2_SPI->DR = data;
+    remaining = 2000;
+    while (!(SPI2_SPI->SR & SPI_SR_RXNE))
+    {
+        if (--remaining == 0)
+        {
+            return 0;
+        }
+    }
 
-    return SPI2_SPI->DR;                    /* 返回收到的数据 */
+    *received = (uint8_t)SPI2_SPI->DR;
+    return 1;
 }
 
-
-
-
-
-
+uint8_t spi2_read_write_byte(uint8_t txdata)
+{
+    uint8_t received = 0xFF;
+    spi2_transfer_byte(txdata, &received);
+    return received;
+}

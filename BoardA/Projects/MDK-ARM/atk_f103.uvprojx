@@ -16,8 +16,8 @@
         <TargetCommonOption>
           <Device>STM32F103ZE</Device>
           <Vendor>STMicroelectronics</Vendor>
-          <PackID>Keil.STM32F1xx_DFP.2.3.0</PackID>
-          <PackURL>http://www.keil.com/pack/</PackURL>
+          <PackID>Keil.STM32F1xx_DFP.2.4.1</PackID>
+          <PackURL>https://www.keil.com/pack/</PackURL>
           <Cpu>IRAM(0x20000000,0x00010000) IROM(0x08000000,0x00080000) CPUTYPE("Cortex-M3") CLOCK(12000000) ELITTLE</Cpu>
           <FlashUtilSpec></FlashUtilSpec>
           <StartupFile></StartupFile>
@@ -186,6 +186,7 @@
             <RvdsVP>0</RvdsVP>
             <RvdsMve>0</RvdsMve>
             <RvdsCdeCp>0</RvdsCdeCp>
+            <nBranchProt>0</nBranchProt>
             <hadIRAM2>0</hadIRAM2>
             <hadIROM2>0</hadIROM2>
             <StupSel>8</StupSel>
@@ -398,16 +399,26 @@
               <FileType>1</FileType>
               <FilePath>..\..\User\main.c</FilePath>
             </File>
-<File>
-<FileName>board_init.c</FileName>
-<FileType>1</FileType>
-<FilePath>..\..\User\board_init.c</FilePath>
-</File>
-<File>
-<FileName>scheduler.c</FileName>
-<FileType>1</FileType>
-<FilePath>..\..\User\scheduler.c</FilePath>
-</File>
+            <File>
+              <FileName>board_init.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\board_init.c</FilePath>
+            </File>
+            <File>
+              <FileName>scheduler.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\scheduler.c</FilePath>
+            </File>
+            <File>
+              <FileName>board_app.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\board_app.c</FilePath>
+            </File>
+            <File>
+              <FileName>board_alarm.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\User\board_alarm.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -438,26 +449,51 @@
               <FileType>1</FileType>
               <FilePath>..\..\Drivers\BSP\LED\led.c</FilePath>
             </File>
-<File>
-<FileName>beep.c</FileName>
-<FileType>1</FileType>
-<FilePath>..\..\Drivers\BSP\BEEP\beep.c</FilePath>
-</File>
-<File>
-<FileName>dht11.c</FileName>
-<FileType>1</FileType>
-<FilePath>..\..\Drivers\BSP\DHT11\dht11.c</FilePath>
-</File>
-<File>
-<FileName>adc.c</FileName>
-<FileType>1</FileType>
-<FilePath>..\..\Drivers\BSP\ADC\adc.c</FilePath>
-</File>
-<File>
-<FileName>btim.c</FileName>
-<FileType>1</FileType>
-<FilePath>..\..\Drivers\BSP\TIMER\btim.c</FilePath>
-</File>
+            <File>
+              <FileName>beep.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\BEEP\beep.c</FilePath>
+            </File>
+            <File>
+              <FileName>dht11.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\DHT11\dht11.c</FilePath>
+            </File>
+            <File>
+              <FileName>adc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\ADC\adc.c</FilePath>
+            </File>
+            <File>
+              <FileName>key.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\KEY\key.c</FilePath>
+            </File>
+            <File>
+              <FileName>rtc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\RTC\rtc.c</FilePath>
+            </File>
+            <File>
+              <FileName>flame.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\FLAME\flame.c</FilePath>
+            </File>
+            <File>
+              <FileName>pir.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\PIR\pir.c</FilePath>
+            </File>
+            <File>
+              <FileName>rgb.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\RGB\rgb.c</FilePath>
+            </File>
+            <File>
+              <FileName>btim.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\BSP\TIMER\btim.c</FilePath>
+            </File>
             <File>
               <FileName>lcd.c</FileName>
               <FileType>1</FileType>
@@ -468,7 +504,6 @@
               <FileType>1</FileType>
               <FilePath>..\..\Drivers\BSP\SPI\spi.c</FilePath>
             </File>
-            
             <File>
               <FileName>nrf24l01.c</FileName>
               <FileType>1</FileType>
@@ -486,16 +521,32 @@
             </File>
           </Files>
         </Group>
-      <Group>
-<GroupName>Middlewares/NRF_PROTOCOL</GroupName>
-<Files>
-<File>
-<FileName>nrf_protocol.c</FileName>
-<FileType>1</FileType>
-<FilePath>..\..\Middlewares\NRF_PROTOCOL\nrf_protocol.c</FilePath>
-</File>
-</Files>
-</Group></Groups>
+        <Group>
+          <GroupName>Middlewares/NRF_PROTOCOL</GroupName>
+          <Files>
+            <File>
+              <FileName>nrf_protocol.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Middlewares\NRF_PROTOCOL\nrf_protocol.c</FilePath>
+            </File>
+            <File>
+              <FileName>node_a.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Middlewares\NRF_PROTOCOL\node_a.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>Config</GroupName>
+          <Files>
+            <File>
+              <FileName>pin_config.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\..\Config\pin_config.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+      </Groups>
     </Target>
   </Targets>
 
@@ -508,7 +559,7 @@
   <LayerInfo>
     <Layers>
       <Layer>
-        <LayName>&lt;Project Info&gt;</LayName>
+        <LayName>atk_f103</LayName>
         <LayTarg>0</LayTarg>
         <LayPrjMark>1</LayPrjMark>
       </Layer>

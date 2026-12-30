@@ -63,6 +63,7 @@
 
 void spi2_init(void);
 void spi2_set_speed(uint8_t speed);
+uint8_t spi2_transfer_byte(uint8_t data, uint8_t *received);
 uint8_t spi2_read_write_byte(uint8_t txdata);
 
 #endif

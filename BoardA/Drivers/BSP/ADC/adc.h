@@ -43,10 +43,13 @@
 /******************************************************************************************/
 
 
+#define ADC_RESULT_INVALID                  UINT32_MAX
+
 void adc_init(void);                /* ADC初始化 */
 void adc_channel_set(ADC_TypeDef *adcx, uint8_t ch, uint8_t stime); /* ADC通道设置 */
-uint32_t adc_get_result(uint8_t ch);/* 获得某个通道值  */
-uint32_t adc_get_result_average(uint8_t ch, uint8_t times); /* 得到某个通道给定次数采样的平均值 */
+/* 采样接口在出错时返回 ADC_RESULT_INVALID。 */
+uint32_t adc_get_result(uint8_t ch);
+uint32_t adc_get_result_average(uint8_t ch, uint8_t times);
 #endif 
 
 

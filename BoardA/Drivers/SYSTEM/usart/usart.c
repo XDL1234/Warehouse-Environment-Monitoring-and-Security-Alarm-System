@@ -92,14 +92,14 @@ int fputc(int ch, FILE *f)
 #if USART_EN_RX     /* 如果使能了接收 */
 
 /* 接收缓冲, 最大USART_REC_LEN个字节. */
-uint8_t g_usart_rx_buf[USART_REC_LEN];
+volatile uint8_t g_usart_rx_buf[USART_REC_LEN];
 
 /*  接收状态
  *  bit15，      接收完成标志
  *  bit14，      接收到0x0d
  *  bit13~0，    接收到的有效字节数目
 */
-uint16_t g_usart_rx_sta = 0;
+volatile uint16_t g_usart_rx_sta = 0;
 
 /**
  * @brief       串口X中断服务函数
