@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; connect-src 'none'; base-uri 'none'">
+<title>仓库环境监测 · B 板联调台</title>
+<style>
+*{box-sizing:border-box}body{--ink:#172f34;--muted:#536c70;--line:#d8e3e1;--accent:#006a57;margin:0;color:var(--ink);background:#f2f6f5;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+header{background:#102f34;color:#fff}header>div,main,nav{max-width:1160px;margin:auto;padding:0 32px}.top,.row,.between,nav,.commands{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top{padding:30px 32px 24px;justify-content:space-between}.between{justify-content:space-between}
+.logo{width:46px;height:46px;border:1px solid #7dd7b8;border-radius:12px;display:grid;place-items:center;color:#83edc7;font:600 26px Consolas}
+h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:.5px}h2{font-size:19px}h3{font-size:16px;margin:19px 0 8px}p{margin:7px 0;color:var(--muted)}
+small,.mini{font-size:13px;color:var(--muted)}header small{color:#acd1ce}button,input{font:inherit;border:1px solid #cddbd8;border-radius:7px;background:white;padding:8px 14px;color:var(--ink);max-width:100%}button{cursor:pointer;font-weight:550;font-size:14px}button:hover{border-color:#088c75;color:#00624e;background:#eefbf7}button:focus-visible,input:focus-visible{outline:3px solid #efa921}button.primary{background:var(--accent);border-color:var(--accent);color:white}button.primary:hover{background:#005345}.top button{background:#8ce8c5;border-color:#8ce8c5;color:#153830}
+nav{gap:28px}nav button,nav button:hover{border:none;border-radius:0;border-bottom:3px solid transparent;color:#aececa;background:none;padding:11px 2px;font-size:15px}nav button.active{border-color:#8ce8c5;color:white}main{padding-top:22px;padding-bottom:36px}
+article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:16px}article>p:first-child{margin:0}
+.layout{display:grid;grid-template-columns:4fr 5fr;gap:18px;align-items:start}.layout>*,section{min-width:0}.info,.tip{border-radius:8px;padding:13px 17px;color:#225f54;background:#e3f3ee;margin:0 0 18px}.tip{background:#fff2db;color:#76460e;margin:12px 0}.commands{gap:8px}.commands button{padding:7px 11px}
+code,pre,kbd{font-family:Consolas,monospace}code,kbd{padding:2px 5px;border-radius:4px;font-size:.95em;background:#ecf3f1;color:#15534e;overflow-wrap:anywhere}
+#output{border-radius:9px;background:#10272e;color:#cbf3e6;border:1px solid #264349;height:365px;overflow:auto;padding:16px;font:14px/1.7 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0}
+#terminal{display:flex;gap:8px}#command{min-width:0;flex:1;font-family:Consolas,"Microsoft YaHei",monospace}#status{font-size:14px;color:#d2e6e2}#status:before{content:"";display:inline-block;width:8px;height:8px;background:#a3b3b7;border-radius:50%;margin-right:7px}#status.on:before{background:#8ce8c5;box-shadow:0 0 0 4px #8ce8c525}
+ol,ul{padding-left:22px;margin-bottom:8px}li{margin:7px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:9px 7px;vertical-align:top}th{background:#f2f7f5;color:#3c5f5b}td{overflow-wrap:anywhere}img{display:block;max-width:100%;height:auto;margin:15px auto}details{padding:12px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600}
+label{display:block;font-size:14px;margin:9px 0}label input{display:block;width:100%;margin-top:4px}#configResult{font-size:14px;color:var(--accent);overflow-wrap:anywhere}
+strong{font-weight:650}.mono{font-family:Consolas,monospace}.cloud{grid-template-columns:1.08fr 1fr}.foot{font-size:13px;text-align:center;color:var(--muted);padding-top:6px}
+@media(max-width:880px){.layout{grid-template-columns:1fr}.top,main,nav{padding-left:15px;padding-right:15px}nav{gap:14px}nav button{font-size:14px}article{padding:16px}h1{font-size:20px}.logo{width:38px;height:38px}#output{height:300px}}
+.bm-nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;background:#e2f4ee;color:#185746;border-radius:9px;margin-bottom:18px}
+.bm-nav a{margin-left:auto;color:var(--accent);font-weight:600}.bm-nav b{font-family:Consolas,monospace}
+.bm-result{margin-top:12px;border-left:3px solid var(--accent);background:#eff7f4;padding:10px 12px;font-size:14px;overflow-wrap:anywhere}
+.bm-result[data-failed]{border-color:#b14326;background:#fff2e9;color:#88371e}
+.bm-flow{padding:0;list-style:none;counter-reset:flow}.bm-flow li{counter-increment:flow;position:relative;padding-left:34px;margin:14px 0}
+.bm-flow li:before{content:counter(flow);position:absolute;left:0;top:0;border-radius:50%;background:#e5f3ee;color:var(--accent);width:24px;line-height:24px;text-align:center;font-weight:bold;font-size:14px}
+.bm-flow code{font-size:14px}.bm-example{display:block;margin-top:6px;padding:8px;background:#f0f6f5;border-radius:6px;user-select:all;overflow-wrap:anywhere}
+.bm-stages{display:flex;gap:4px;list-style:none;padding:0;margin:14px 0;color:#496465;font-size:13px}.bm-stages li{margin:0;flex:1;padding:6px 2px;background:#f0f3f3;border-radius:4px;text-align:center}.bm-stages li.done{background:#d5f2e5;color:#005742;font-weight:600}
+#bmTrace{background:#10272e;color:#c7f3e6;padding:12px 14px;border-radius:8px;margin:10px 0 0;font:13px/1.6 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto}
+#bmForm button:disabled{opacity:.55;cursor:wait}#bemfa details{margin-top:12px}#bemfa .tip{font-size:13px}#bemfa a{color:var(--accent)}#bemfa h3{font-size:15px}
+@media(max-width:650px){nav{gap:4px 16px}nav button{font-size:13px;padding:8px 0}.bm-nav a{margin-left:0}.bm-flow code{font-size:12px}.bm-stages{font-size:12px}}
+
+/* Local presentation view. All sensor values come from STATUS. */
+body{--ink:#102d38;--muted:#536b78;--line:#dae5e9;--accent:#007466;background:#eff4f6;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+header{background:#0e2935}header>div,main,nav{max-width:1270px}
+.top{padding-top:18px;padding-bottom:14px}.top .row{gap:15px}
+.logo{color:#86f2d8;background:#173e49;border:0;width:48px;height:48px}.logo svg{width:34px;height:34px}
+h1{font-size:22px;line-height:1.4}h1 span{color:#a6c8d3;font-size:15px;letter-spacing:0;margin-left:12px;font-weight:500}
+header small{letter-spacing:.4px;color:#a2c5ce}.top button{padding:9px 20px;background:#8bf1d8;border-color:#8bf1d8}
+nav{gap:29px}nav button{font-weight:500;color:#b1c8d0}nav button:hover{color:white}
+nav button.active{border-color:#86f2d8;font-weight:650}nav button[data-tab="cloud"]{margin-left:auto;font-size:13px}
+button:disabled{opacity:.5;cursor:default}button:disabled:hover{background:inherit;color:inherit;border-color:var(--line)}
+button:focus-visible,input:focus-visible{outline-offset:3px}button.primary:disabled:hover{background:#007466;color:white}
+article{box-shadow:0 2px 4px #18354304}
+#live{--green:#006959;--amber:#925305;--red:#ae2534}
+#live [data-tone=good]{--tone:#006b5e;--wash:#ddf7ed}
+#live [data-tone=warn]{--tone:#8c4b0c;--wash:#fff0d6}
+#live [data-tone=bad]{--tone:#ac1f32;--wash:#ffe5e7}
+#live [data-tone=idle]{--tone:#49616f;--wash:#eaf0f3}
+#live [data-tone=sim]{--tone:#754805;--wash:#ffedc5}
+#live [data-tone=live]{--tone:#15579d;--wash:#e6f2ff}
+#live article{padding:17px 21px;margin:0;min-width:0}
+.live-title,.live-title>div,.lv-banner,.lv-banner>div,.state-line,.lv-links,.lv-data,.lv-cta,.hd,.metric-top,.lv-mini{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.live-title,.lv-banner,.hd,.metric-top{justify-content:space-between}
+.live-title{margin:0 0 16px}.live-title h2{font-size:23px}.live-title button,.lv-cta button{padding:6px 12px}
+#fresh,#liveClock,#sampleCount,.lv-mini, .val{font-variant-numeric:tabular-nums}
+.lv-banner{background:#fff;border:1px solid var(--line);border-left:5px solid var(--tone);padding:16px 20px;border-radius:12px;margin-bottom:15px}
+.lv-banner b{color:var(--tone);font-size:20px;line-height:1.4}
+.lv-banner p{margin:2px 0 0;font-size:14px}
+.lv-banner .lv-sign{background:var(--wash);color:var(--tone);width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.lv-sign svg{width:25px;height:25px}
+.lv-links{gap:8px}.chip{display:inline-flex;align-items:center;gap:6px;background:var(--wash);color:var(--tone);border-radius:6px;padding:4px 10px;font-size:13px;font-weight:600}
+.lv-links .chip:before{content:'';width:6px;height:6px;border-radius:100%;background:currentColor}
+#liveClock{font-family:Consolas,monospace;color:var(--ink);font-size:17px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:15px}
+#live .metric{--color:#008773;position:relative;overflow:hidden;padding:17px 21px 15px}
+.metric-top>span:first-child{display:flex;gap:9px;align-items:center;font-size:16px;font-weight:600}
+.metric-top svg{width:22px;height:22px;color:var(--color)}
+.val{font-size:43px;line-height:1.28;letter-spacing:-1.5px;color:var(--ink);font-weight:650}
+.metric[data-exceeds] .val{color:var(--red)}.metric[data-exceeds]{--color:#c02b3b!important}
+.lv-data{align-items:baseline;margin-top:6px;gap:9px}.lv-data small{font-size:17px;font-weight:500}.lv-data svg{min-width:50px;flex:1;max-width:47%;margin-left:auto;align-self:center;color:var(--color);height:42px;overflow:visible}
+.meter{height:5px;background:#e7eff2;border-radius:6px;position:relative;margin:15px 0 8px}
+.meter i{width:0;height:100%;display:block;background:var(--color);border-radius:5px;transition:width .18s ease}
+.meter span{position:absolute;top:-3px;width:2px;height:11px;background:#9a5602}
+.metric-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.dash-grid{display:grid;gap:15px;grid-template-columns:1.28fr 1fr;align-items:start}.dash-column{display:grid;gap:15px;min-width:0}
+#live h3{margin:0;font-size:17px;letter-spacing:.2px}
+.lv-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:15px 0 0;gap:12px}
+.lv-mini>div{border-left:1px solid var(--line);padding-left:14px}.lv-mini>div:first-child{border:0;padding-left:0}
+.lv-mini dt{color:var(--muted);font-size:13px}.lv-mini dd{margin:4px 0 0;font-size:17px;font-weight:620;overflow-wrap:anywhere;color:var(--tone,var(--ink))}
+#live .lv-mini dd.id{font:600 16px/1.7 Consolas,monospace}
+.live-flow{display:grid;gap:0;margin:10px 0 0;max-height:226px;overflow:auto;padding:0}
+.live-flow li{display:grid;align-items:center;grid-template-columns:68px 1fr auto;gap:10px;list-style:none;padding:8px 0;border-top:1px solid #e7eef2;font-size:14px;margin:0}
+.live-flow li span{font-size:13px;color:var(--muted)}.live-flow li b{font-weight:550;color:var(--tone,var(--ink))}.live-flow li code{color:var(--muted);background:none;padding:0;text-align:right}
+.live-flow .empty{display:block;text-align:center;padding:22px 0 14px;color:var(--muted)}
+.lv-cta{gap:8px;margin-top:13px}.lv-cta button{flex:auto}.lv-cta .danger{color:var(--red)}
+#live .hd button{padding:5px 10px;font-size:13px}
+#operate{border-top:1px solid var(--line);padding:11px 0 0;margin-top:13px}
+#operate summary{font-size:14px;color:#335562}#operate .mini{margin-top:10px}
+#operationNote{padding:9px 12px;background:var(--wash);color:var(--tone);font-size:14px;line-height:1.5;border-radius:7px;margin:12px 0 0;overflow-wrap:anywhere}
+.keyhelp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px;font-size:13px;color:#485f6b}
+.keyhelp kbd{min-width:49px;text-align:center;display:inline-block;font-weight:650;margin-right:6px;background:#eaf1f4;color:#264753}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px 22px;margin:14px 0 0;padding:0;font-size:14px}
+.statgrid>div{display:flex;justify-content:space-between;gap:5px;border-top:1px solid #e7eef2;padding-top:8px;overflow-wrap:anywhere}
+.statgrid dt{color:var(--muted)}.statgrid dd{margin:0;font-weight:550;text-align:right;color:var(--tone,var(--ink))}
+#live .note{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+#live .subtle{border:0;background:transparent;color:var(--accent);padding:3px 0}
+#live .subtle:hover{text-decoration:underline}
+#live .warntext{color:var(--amber)}.live-title .clock-row{gap:9px}
+@media(max-width:1040px){.dash-grid{grid-template-columns:1fr 1fr}.lv-mini{grid-template-columns:repeat(2,1fr)}.lv-mini>div:nth-child(3){border:0;padding-left:0}.statgrid{grid-template-columns:1fr}.keyhelp{grid-template-columns:1fr}.lv-data svg{max-width:34%}nav{gap:18px}}
+@media(max-width:840px){nav{gap:5px 16px}nav button[data-tab=cloud]{margin-left:0}.dash-grid{grid-template-columns:1fr}.statgrid,.keyhelp{grid-template-columns:1fr 1fr}.metrics{gap:9px}#live .metric{padding:14px}.lv-data svg{display:none}.val{font-size:33px}.metric-top{gap:3px}.metric-top .mini{font-size:12px}.lv-data{gap:5px}h1 span{display:none}.lv-mini{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){.live-title h2{font-size:20px}.top{gap:12px}.top .row{gap:10px}.top .logo{width:36px;height:36px}.top small{font-size:12px}.top button{padding:6px 10px}.lv-banner{padding:14px 12px}.lv-banner .lv-sign{display:none}.lv-banner b{font-size:17px}.lv-links{gap:5px}.chip{padding:4px 7px;font-size:12px}.metrics{grid-template-columns:1fr}#live .metric{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 6px}.metric-top{display:block}.metric-top .mini{margin-left:31px}.lv-data{margin:0}.meter,.metric-foot{grid-column:1/3}.meter{margin:10px 0 3px}.metric-top>span:first-child{font-size:15px}.lv-data small{font-size:14px}.lv-mini{grid-template-columns:1fr 1fr}.statgrid,.keyhelp{grid-template-columns:1fr}#live article{padding:14px}.live-title .clock-row{gap:7px;justify-content:space-between;width:100%}.lv-mini dd{font-size:16px}.live-flow li{font-size:13px;gap:4px}.live-flow li code{font-size:12px}.lv-cta button{padding:7px 9px}.live-title button{padding:5px 8px}.metric-foot{font-size:12px}h1{font-size:18px}}
+
+
+.previewLink{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none}.previewLink:hover{text-decoration:underline}
+.cmd-card h2 span{font:600 14px Consolas,monospace;color:var(--accent);background:#e4f5ee;padding:3px 7px;border-radius:4px}
+.cmd-entry{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:6px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.cmd-entry code{user-select:all;justify-self:start}.cmd-entry input{display:inline-block;width:5.4em;font:14px Consolas,monospace;margin:0;padding:6px 3px 6px 6px}
+.cmd-entry button{color:var(--accent);padding:5px 10px}.cmd-entry label{margin:0}.cmd-entry b{color:#a54024}
+#bmCopyStatus{user-select:all}.cmd-card .mini{margin:9px 0 12px}
+@media(max-width:490px){.cmd-entry{grid-template-columns:4.4em minmax(0,1fr) auto;font-size:13px}.cmd-entry label{display:grid;justify-items:start;gap:4px}.cmd-entry button{padding:5px 7px}}
+</style>
+</head>
+<body>
+<header>
+<div class="top">
+  <div class="row"><div class="logo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20V8l10-5 10 5v12M6 20V10h12v10M6 14h12M6 18h12"/></svg></div><div><h1>仓库环境监测<span>门禁巡更与无线网关</span></h1><small>B 板值班台　 /　战舰 V3　 /　STM32F103ZET6</small></div></div>
+  <div class="row"><span id="status">串口未连接</span><button id="connect">连接战舰串口</button></div>
+</div>
+<nav aria-label="联调步骤">
+<button class="active" data-tab="live">监测总览</button>
+<button data-tab="bench">01　单板联调</button>
+<button data-tab="pins">02　实物接线</button>
+<button data-tab="bemfa">03　巴法云</button>
+<button data-tab="model">04　数据字段</button>
+<button data-tab="cloud">05　原阿里云配置</button>
+</nav>
+</header>
+<main>
+<section id="live" aria-label="监测总览">
+<div class="live-title"><div><h2>监测总览</h2><span class="chip" data-tone="idle" id="lvMode">数据源待连接</span></div>
+<div class="clock-row"><span class="mini" id="fresh">板上时间</span><span id="liveClock">--:--:--</span>
+<button id="autoRead" aria-pressed="true">自动刷新 · 开</button><button data-cmd="STATUS">读取状态</button></div></div>
+<div id="liveBanner" class="lv-banner" data-tone="idle">
+<div><span class="lv-sign"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 21 6v6q-1 7-9 10-8-3-9-10V6Z"/><path id="shieldMark" d="M12 7v6m0 3v.2"/></svg></span>
+<div role="status"><b id="liveAlarm">等待串口连接</b><p id="liveDesc">连接战舰串口后自动读取 B 板。没有 A 板时，可选择“进入模拟”。</p></div></div>
+<div class="lv-links"><span class="chip" data-tone="idle" id="lvA">A 板待连接</span><span class="chip" data-tone="idle" id="lvCloud">云端待连接</span><span class="chip" data-tone="idle" id="lvArm">布防未知</span></div></div>
+<div class="metrics">
+<article class="metric" id="metricT" style="--color:#007d6e">
+<div class="metric-top"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0M12 9v8m6-11h3m-3 4h2"/><circle cx="12" cy="17" r="1.2"/></svg>环境温度</span><span id="thT" class="mini">阈值 —</span></div>
+<div class="lv-data"><strong id="mT" class="val">—</strong><small>℃</small><svg viewBox="0 0 128 40" aria-label="环境温度近期读数" role="img" preserveAspectRatio="none"><path id="lineT" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>
+<div class="meter"><i id="fillT"></i><span id="cutT" hidden></span></div>
+<div class="metric-foot"><span>−40 ℃</span><span>125 ℃</span></div></article>
+<article class="metric" id="metricH" style="--color:#2867bc">
+<div class="metric-top"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2C10 6 5 10 5 14a7 7 0 1 0 14 0c0-4-5-8-7-12Zm-3 12q0 3 3 3"/></svg>空气湿度</span><span id="thH" class="mini">相对湿度</span></div>
+<div class="lv-data"><strong id="mH" class="val">—</strong><small>% RH</small><svg viewBox="0 0 128 40" aria-label="空气湿度近期读数" role="img" preserveAspectRatio="none"><path id="lineH" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>
+<div class="meter"><i id="fillH"></i><span id="cutH" hidden></span></div>
+<div class="metric-foot"><span>0%</span><span>100%</span></div></article>
+<article class="metric" id="metricG" style="--color:#b45d19">
+<div class="metric-top"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h16a3 3 0 1 0-3-3M3 16h9a3 3 0 1 1-3 3"/></svg>燃气采样</span><span id="thG" class="mini">阈值 —</span></div>
+<div class="lv-data"><strong id="mG" class="val">—</strong><small>ADC</small><svg viewBox="0 0 128 40" aria-label="燃气采样近期读数" role="img" preserveAspectRatio="none"><path id="lineG" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>
+<div class="meter"><i id="fillG"></i><span id="cutG" hidden></span></div>
+<div class="metric-foot"><span>0</span><span>4095</span></div></article>
+</div>
+<div class="dash-grid"><div class="dash-column">
+<article><div class="hd"><h3>传感器与设备联动</h3><small id="sampleCount">等待首包数据</small></div>
+<dl class="lv-mini"><div><dt>火焰检测</dt><dd id="flameVal">—</dd></div><div><dt>人体活动</dt><dd id="pirVal">—</dd></div><div><dt>排风继电器</dt><dd id="fanVal">—</dd></div><div><dt>照明继电器</dt><dd id="lightVal">—</dd></div></dl>
+</article>
+<article><div class="hd"><h3>门禁巡更</h3><span id="enrollState" class="chip" data-tone="idle">等待读卡器</span></div>
+<dl class="lv-mini"><div><dt>最近卡号</dt><dd id="lastUID">—</dd></div><div><dt>核验结果</dt><dd id="lastCard">—</dd></div><div><dt>白名单</dt><dd id="lvCount">—</dd></div><div><dt>成功签到</dt><dd id="lvVisits">—</dd></div></dl>
+<p class="note" id="cardHint">长按 WK_UP 两秒开始录卡。录卡完成后移开卡片，再刷一次签到。</p></article>
+<article><div class="hd"><h3>最近事件</h3><div class="row"><button id="histLog" data-cmd="LOG">读取板上记录</button><button id="toBench" class="subtle">查看串口 ↗</button></div></div>
+<ol class="live-flow" id="events"><li class="empty">等待刷卡、报警或指令回执</li></ol></article>
+</div>
+<div class="dash-column">
+<article><div class="hd"><h3>值班操作</h3><div class="row"><small id="pageHint">双屏同步翻页</small><a class="previewLink" href="DOC/双屏预览.html" target="_blank" rel="noopener">界面预览 ↗</a></div></div>
+<div class="lv-cta"><button data-cmd="PAGE">双屏翻页</button><button data-cmd="ENROLL">开始录卡</button><button id="modeButton" data-cmd="SIM ON" class="primary">进入模拟</button></div>
+<p id="operationNote" data-tone="idle" role="status">连接串口后，可翻页、录卡或启动单板演示。</p>
+<div class="keyhelp"><div><kbd>KEY0</kbd>切换页面</div><div><kbd>KEY1</kbd>消音 / 请求消警</div><div><kbd>KEY2</kbd>切换布撤防</div><div><kbd>WK_UP</kbd>短按演练 · 长按录卡</div></div>
+<details id="operate"><summary>模拟操作</summary>
+<div class="lv-cta" id="simKeys"><button data-cmd="ALARM 1">模拟火情</button><button data-cmd="ALARM 2">模拟燃气</button><button data-cmd="ALARM 4">模拟闯入</button><button data-cmd="ALARM 0">清除模拟险情</button>
+<button data-cmd='CLOUD {"TriggerAlarm":1}'>演练报警</button><button data-cmd='CLOUD {"ClearAlarm":1}'>请求消警</button>
+<button data-cmd='CLOUD {"ArmedMode":1}'>模拟布防</button><button data-cmd='CLOUD {"ArmedMode":0}'>模拟撤防</button>
+<button data-cmd="LINK 0">模拟断链</button><button data-cmd="LINK 1">恢复模拟链路</button></div>
+<p class="mini">仅在模拟模式可用。模拟险情用“清除模拟险情”复位，演练报警用“请求消警”。</p></details></article>
+<article><div class="hd"><h3>网关自检</h3><button id="toCloud" class="subtle">巴法云配置 ↗</button></div>
+<dl class="statgrid">
+<div><dt>无线模块</dt><dd id="rfState">—</dd></div><div><dt>接收帧数</dt><dd id="rxState">—</dd></div><div><dt>大屏</dt><dd id="lcdState">—</dd></div><div><dt>小屏</dt><dd id="screenState">—</dd></div><div><dt>读卡器</dt><dd id="rcState">—</dd></div><div><dt>日志存储</dt><dd id="sdState">—</dd></div><div><dt>错帧 / 发送失败</dt><dd id="badState">—</dd></div><div><dt>排队 / 失败</dt><dd id="queueState">—</dd></div><div><dt>指令回执</dt><dd id="ackState">—</dd></div><div><dt>内存记录</dt><dd id="ramState">—</dd></div>
+</dl><p class="note" id="lvResponse">可在巴法云页核对状态上报和指令回读。</p></article>
+</div></div>
+</section>
+
+<section id="bench" hidden>
+<div class="info">先给 B 板烧录 <b>OBJ/B/BoardB_Gateway.hex</b>，再用 Edge 或 Chrome 打开本页，连接板载 USB 串口。没有 A 板、TF 卡和 Wi-Fi 也能测。</div>
+<div class="layout">
+<article>
+<h2>单板验证</h2>
+<p>未连接时，点按钮可把命令填进右侧输入框。连接后，按钮会直接发给 B 板。</p>
+<h3>1　看启动状态</h3>
+<div class="commands"><button data-cmd="STATUS">读取状态</button><button data-cmd="PAGE">双屏翻页</button><button data-cmd="ESP TEST">检测 ESP 固件</button></div>
+<h3>2　代替 A 板发送数据</h3>
+<div class="commands"><button class="primary" data-cmd="SIM ON">进入模拟</button><button data-cmd="ALARM 1">火情</button><button data-cmd="ALARM 2">燃气</button><button data-cmd="ALARM 4">闯入</button><button data-cmd="ALARM 0">清除模拟险情</button></div>
+<p class="mini">初始温度 25.6 ℃，湿度 58%，气体 ADC 412。火情、燃气、闯入用“清除模拟险情”复位，演练报警用“请求消警”。模拟会隔离无线，接真 A 板前请退出。</p>
+<h3>3　验证巡更和控制</h3>
+<div class="commands"><button data-cmd="ENROLL">开始录卡</button><button data-cmd="CARD A3F29104">刷测试卡 A</button><button data-cmd="CARD DEADBEEF">刷陌生卡 B</button><button data-cmd="LOG">导出日志到串口</button>
+<button data-cmd='CLOUD {"GasThreshold":900,"TempThreshold":42.5}'>改阈值 900 / 42.5 ℃</button><button data-cmd='CLOUD {"ArmedMode":1}'>布防</button><button data-cmd='CLOUD {"ArmedMode":0}'>撤防</button><button data-cmd='CLOUD {"TriggerAlarm":1}'>演练报警</button><button data-cmd='CLOUD {"ClearAlarm":1}'>请求消警</button></div>
+<p class="mini">录卡后 5 秒内点卡 A，等 3 秒再点卡 A 签到。布防时，签到后 30 秒内闯入会被豁免。模拟录卡只在本次模拟有效。</p>
+<h3>4　断链与恢复</h3>
+<div class="commands"><button data-cmd="LINK 0">断开模拟链路</button><button data-cmd="LINK 1">恢复链路</button><button data-cmd="SIM OFF">退出模拟</button></div>
+</article>
+<div>
+<article>
+<div class="between"><h2>串口记录</h2><div class="row"><button id="saveLog">保存文本</button><button id="clear">清屏</button></div></div>
+<pre id="output" role="log" aria-label="原始串口输出">等待连接 · 115200 8N1 · 自动添加 CRLF
+如已打开其他串口助手，请先关闭该端口。
+</pre>
+<form id="terminal"><input id="command" placeholder="输入命令，例如 STATUS" maxlength="240" autocomplete="off" aria-label="串口命令"><button type="submit" class="primary">发送</button></form>
+<p class="mini">串口只用于调试。请勿在这里输入密码和设备密钥。</p>
+</article>
+<article>
+<h2>怎样判断通过</h2>
+<p><code>A=1</code> 表示收到有效数据。<code>RFchip=1</code> 表示本机读写无线模块成功。<code>SD=0</code> 时日志保留在 RAM。</p>
+<p>断链 3 秒后应见 屏幕显示“A板离线”。改阈值后等 1 至 2 秒，再读状态，检查 <code>TH=42.5/900</code> 和 <code>Q=0</code>。</p>
+<p>屏幕自检看 <code>Screen=1</code> 和 <code>LCD=5510</code> 或 <code>LCD=8000</code>。大屏缺席时仍可单独使用小屏和串口。</p>
+</article>
+</div>
+</div>
+</section>
+<section id="pins" hidden>
+<div class="info">以下针号以随课的战舰 V3.4 原理图为准。断电接线，先核对实物丝印和 1 脚标记，所有模块共地。</div>
+<div class="layout">
+<article><h2>先接显示和读卡器</h2>
+<p>OLED 选 4 针 I²C，RC522 用 SPI。两块模块的 VCC 接 3.3 V，GND 接地。摄像头排母保持空置。</p>
+<table><thead><tr><th>模块引脚</th><th>单片机</th><th>板上位置</th></tr></thead><tbody>
+<tr><td>OLED SCL</td><td>PC0</td><td>P1-19</td></tr>
+<tr><td>OLED SDA</td><td>PC1</td><td>P1-22</td></tr>
+<tr><td>RC522 SDA / NSS</td><td>PC2</td><td>P1-21</td></tr>
+<tr><td>RC522 SCK</td><td>PC3</td><td>P1-24</td></tr>
+<tr><td>RC522 MOSI</td><td>PC4</td><td>P1-29</td></tr>
+<tr><td>RC522 MISO</td><td>PC5</td><td>P1-32</td></tr>
+<tr><td>RC522 RST</td><td>PC6</td><td>P2-31</td></tr>
+<tr><td>RC522 IRQ</td><td colspan="2">留空</td></tr>
+</tbody></table>
+<h3>双屏显示</h3><p>断电后，将 4.3 寸 NT35510 接入战舰 LCD 接口。背光使用 PB0，屏幕使用 FSMC 总线。OLED 和读卡器的接线保持不变。</p>
+<p>两块屏同步显示环境监测、门禁巡更和设备状态。大屏通过实体按键操作，串口发 <code>STATUS</code> 可查看液晶屏 ID 和页码。</p><h3>板载资源</h3><p>nRF24L01 按 GND 和 VCC 方向插 WIRELESS 座。板载 TF 槽支持 FAT16 / FAT32。P4 保留 USB 串口跳线。</p>
+<p>KEY0 翻页，KEY1 本地消音并请求消警，KEY2 切换布防。WK_UP 短按演练，长按 2 秒录卡。LED0 代表云连接，LED1 代表 A 板在线。</p>
+</article>
+<article><h2>再接 ESP8266-01S</h2>
+<div class="tip">拔下 P8 上连接串口 3 的跳帽。用中间一排的 4、3 脚。不要直接接 DB9，也不要把裸模块接到 5 V。</div>
+<table><thead><tr><th>ESP-01S</th><th>战舰 V3.4</th></tr></thead><tbody>
+<tr><td>RXD</td><td>PB10 / TX3 / P8-4</td></tr>
+<tr><td>TXD</td><td>PB11 / RX3 / P8-3</td></tr>
+<tr><td>VCC、EN</td><td>稳定 3.3 V，供电能力至少 500 mA</td></tr>
+<tr><td>GND</td><td>电源与战舰共地</td></tr>
+<tr><td>RST、GPIO0、GPIO2</td><td>正常运行保持高电平，GPIO0 不接地</td></tr>
+</tbody></table>
+<h3>预留视觉串口</h3><p>现在可留空。需要接入时拔下 P7 跳帽，PA2 / P7-3 接视觉板 RX，PA3 / P7-4 接视觉板 TX，连接 GND，使用 3.3 V TTL。</p>
+<details open><summary>P7 / P8 原理图</summary><img src="DOC/pins/serial.png" alt="P7、P8 中间一排串口引脚"></details>
+<details><summary>P1 / P2 原理图</summary><img src="DOC/pins/headers.png" alt="P1、P2 排针编号与管脚"></details>
+<details><summary>无线座控制信号</summary><img src="DOC/pins/pg.png" alt="PG6 IRQ、PG7 CS、PG8 CE"></details>
+</article>
+</div>
+</section>
+<section id="bemfa" hidden>
+<div class="bm-nav"><strong>巴法云 · MQTT 设备云</strong><b>mqtt.bemfa.com:9501</b><a href="#shortcuts">复制快捷指令 ↓</a><a href="https://cloud.bemfa.com/tcp/devicemqtt.html" target="_blank" rel="noreferrer">打开设备控制台 ↗</a></div>
+<div class="layout cloud">
+<div><article>
+<h2>本次上电连接</h2>
+<p>先给 B 板下载新版 <code>OBJ/B/BoardB_Gateway.hex</code>，关闭烧录工具占用的串口，再点右上角“连接战舰串口”。无需重刷 ESP。</p>
+<form id="bmForm" autocomplete="off">
+<label>2.4 GHz 热点名称<input id="bmSsid" required maxlength="32" autocomplete="off" placeholder="区分大小写，建议先用英文名称"></label>
+<p class="mini">用 iPhone 时，开启“允许其他人加入”和“最大兼容性”（如有），停留在个人热点页面。换网时按 B 板 RESET，再填新热点信息和原 UID。未接 A 板时重新点“进入模拟”。</p>
+<label>热点密码<input id="bmWifi" type="password" maxlength="64" autocomplete="new-password" placeholder="开放热点可留空"></label>
+<label>巴法云用户私钥 UID<input id="bmUid" type="password" required maxlength="64" autocomplete="new-password" placeholder="从巴法云控制台复制，勿填卡号或登录密码"></label>
+<div class="tip">9501 是明文 MQTT 端口，凭据和数据会经过网络。仅用于课设测试账号、演示卡和模拟告警。页面通过本地 USB 串口配置设备，不上传表单，不将凭据写入串口记录。</div>
+<div class="row"><button id="bmConnect" class="primary" type="submit">连接巴法云</button><button type="reset">清空输入</button></div>
+<div class="bm-result" role="status" id="bmResult">配置仅在本次上电有效。复位 B 板后可重新填写。</div>
+<details><summary>答辩时需要开机自动联网</summary>
+<p class="mini">只在需要自动联网时使用。生成的头文件和固件都含明文密钥。覆盖工程的 USER/esp_config.h，再用 Keil 重建并下载，切勿外发带密钥的工程或 HEX。</p>
+<button type="button" id="bmSave">生成开机配置 esp_config.h</button></details>
+</form>
+</article>
+<article class="cmd-card" id="shortcuts">
+<h2>快捷指令　<span>whcmd</span></h2>
+<p class="mini" id="cmdVersion">在 01 页读取状态，确认 [UI] 行有 CMD=1。旧版请先更新 B 板固件。</p>
+<p>复制一条，粘贴到巴法云 <code>whcmd</code>，关掉保留消息再发送。这里仅复制，不操作串口。</p>
+<div class="cmd-entry"><span>强制布防</span><code>ArmedMode 1</code><button type="button" data-short="ArmedMode 1">复制</button></div>
+<div class="cmd-entry"><span>强制撤防</span><code>ArmedMode 0</code><button type="button" data-short="ArmedMode 0">复制</button></div>
+<div class="cmd-entry"><span>恢复自动</span><code>ArmedMode 2</code><button type="button" data-short="ArmedMode 2">复制</button></div>
+<div class="cmd-entry"><b>演练报警</b><code>TriggerAlarm 1</code><button type="button" data-short="TriggerAlarm 1">复制</button></div>
+<div class="cmd-entry"><span>远程消警</span><code>ClearAlarm 1</code><button type="button" data-short="ClearAlarm 1">复制</button></div>
+<div class="cmd-entry"><span>温度 ℃</span><label><code>TempThreshold</code> <input id="bmTemp" aria-label="温度阈值" type="number" min="-40" max="125" step="0.1" required value="42.5"></label><button type="button" data-short="TempThreshold" data-field="bmTemp">复制</button></div>
+<div class="cmd-entry"><span>气体 ADC</span><label><code>GasThreshold</code> <input id="bmGas" aria-label="气体阈值" type="number" min="0" max="4095" step="1" required value="900"></label><button type="button" data-short="GasThreshold" data-field="bmGas">复制</button></div>
+<div class="bm-result" role="status" id="bmCopyStatus">温度 −40～125 ℃，最多一位小数。气体 0～4095，填整数。</div>
+<p class="mini">等 whack 返回新编号 S…，在 data 核对操作和数值。200 表示收到执行确认，400 检查写法，503 检查 A 板和队列，504 表示执行未获确认。每次送达短指令都会单独处理。</p>
+</article></div>
+<div><article>
+<h2>联网进度</h2>
+<ol id="bmStages" class="bm-stages"><li>串口</li><li>配网</li><li>MQTT</li><li>订阅</li><li>已发送</li></ol>
+<pre id="bmTrace" role="log">等待设备输出。完整记录见“01 单板联调”。</pre>
+<h3>刷卡上报 · whstate</h3>
+<div class="bm-result" role="status" id="bmUplink">刷卡后等 3 秒，点“核对刷卡上报”，再对照云端消息编号与时间。</div>
+<div class="row" style="margin-top:10px"><button type="button" data-cmd="STATUS">核对刷卡上报</button>
+<button type="button" data-cmd="POST MINI">切到短包</button><button type="button" data-cmd="POST COMPACT">恢复默认包</button></div>
+<p class="mini">“已发送”表示 ESP 确认发送，或原样回读后核实订阅仍有效。只有收到内容相同的 whstate 才会显示回读编号。回读为 0 时先看云端时间。</p>
+<details><summary>录卡、签到与消息格式</summary>
+<p class="mini">在“01 单板联调”点“开始录卡”，5 秒内刷卡。移开 3 秒再刷一次才是签到。CardResult 为 0 表示未核验，为 1 表示合法，为 2 表示拒绝。</p>
+<p class="mini">短包保留卡号、核验结果、报警位、在线状态、模拟标志和 IO。切换后等 5 秒再核对，测试结束点“恢复默认包”。完整旧格式仅用于对照。</p>
+<button type="button" data-cmd="POST FULL">切到旧格式</button>
+</details>
+</article>
+<article><h2>验证一次双向通信</h2>
+<ol class="bm-flow">
+<li>未接 A 板时先点 <button type="button" data-cmd="SIM ON">进入模拟</button>。已接 A 板时保持无线模式。</li>
+<li>在控制台看 <code>whstate</code> 的时间和 id 是否持续变化。模拟时应有 <code>Simulation=1</code>、<code>NodeAOnline=1</code>，默认包的 <code>E</code> 以 25.6 开头。<code>whcmd</code> 接收控制，<code>whstate</code> 用于回读。</li>
+<li>在 <code>whcmd</code> 发 <code>GasThreshold 900</code>，一条消息只写一项，无需加 CLOUD。其他操作见“快捷指令”。</li>
+<li>在 <code>whack</code> 查看新回执的 <code>code=200</code> 和 <code>data</code>，再检查 <code>whstate</code> 中的气体阈值为 900。
+<div class="row"><button type="button" data-cmd="STATUS">读取状态</button><button type="button" data-cmd="SIM OFF">退出模拟</button></div>
+<p class="mini" id="bmReadback">模拟默认值下，气体阈值应从 1200 变为 900，温度阈值保持 45.0 ℃。</p></li>
+</ol>
+<details id="bmLegacy"><summary>原 JSON 格式与自定义编号</summary>
+<p class="mini">旧版固件、同包多项或需要重发去重时可用。每次新操作换一个数字 id，在 whack 找相同 id。</p>
+<code class="bm-example" id="bmExample">{"id":"101","params":{"GasThreshold":900}}</code>
+<button type="button" id="bmNewId">换一个指令 id</button></details>
+<p class="mini"><a href="DOC/巴法云联调.md" target="_blank" rel="noreferrer">详细说明、控制示例和错误码</a></p>
+</article></div>
+</div>
+</section>
+<section id="cloud" hidden>
+<div class="info">页面在本机离线运行，不上传参数。保存的头文件和重新编译的固件包含凭据，请勿外发。仅适用于课程的 1883 端口明文测试环境。</div>
+<div class="layout cloud">
+<article><h2>从模块到云端</h2>
+<ol>
+<li>先烧录默认离线固件。接好 P8，回到单板联调页点 <b>检测 ESP 固件</b>。看到 <code>MQTT AT query supported</code> 即可继续。</li>
+<li>完全没有 AT 应答，先查供电、跳帽和 TX/RX。基础 AT 正常但 MQTT 查询报错，再按配套指南检查 1471 固件。</li>
+<li>在老师指定的阿里云物联网平台实例里创建直连产品，选 Wi-Fi、ICA 标准数据格式和自定义品类。新增设备，如 <code>warehouseB</code>。</li>
+<li>在“功能定义”增加下一页列出的属性，发布上线。设备详情里找到 MQTT 连接参数，按原值填入右侧。热点需支持 2.4 GHz。</li>
+<li>点击生成文件，选择工程的 <code>USER/esp_config.h</code> 覆盖。若浏览器自动下载，手动把下载文件替换到该位置。</li>
+<li>Keil 重新编译 B 板并下载。串口应依次出现 <code>CWJAP</code>、<code>MQTTCONN</code>、<code>MQTT ONLINE</code>，随后核对云端运行状态和 <code>POST_REPLY</code>。</li>
+</ol>
+<div class="tip">灯亮只能说明 MQTT 已连接。收到属性响应且控制台数值随模拟变动，才说明物模型配置成功。</div>
+<p>没有 A 板时可开 SIM ON 测云端，确认 <code>Simulation=1</code>。在云端在线调试改 GasThreshold，等待回报后读 STATUS 核对。</p>
+<p class="mini">详细步骤和故障定位见 DOC/ESP8266与阿里云.md。遇到付费、无可用实例或需开通服务时，先向老师确认课程账号。</p>
+</article>
+<article><h2>生成本地配置</h2>
+<form id="credentials" autocomplete="off">
+<label>2.4 GHz Wi-Fi 名称<input id="ssid" required maxlength="32" autocomplete="off"></label>
+<label>Wi-Fi 密码<input id="wifi" type="password" maxlength="64" autocomplete="new-password"></label>
+<label>产品 ProductKey<input id="pk" required autocomplete="off"></label>
+<label>设备 DeviceName<input id="device" required autocomplete="off"></label>
+<label>mqttClientId 原文，保留逗号和竖线<input id="client" required autocomplete="off"></label>
+<label>username<input id="user" required placeholder="DeviceName&ProductKey" autocomplete="off"></label>
+<label>passwd / password，填 MQTT 签名结果<input id="signature" type="password" required autocomplete="new-password" placeholder="这里不能填 DeviceSecret"></label>
+<label>mqttHostUrl，只填域名<input id="host" required autocomplete="off" placeholder="从当前设备连接参数复制"></label>
+<div class="row"><button type="submit" class="primary">生成 esp_config.h</button><button type="reset">清空表单</button></div>
+<p id="configResult" role="status"></p>
+</form>
+</article>
+</div>
+</section>
+<section id="model" hidden>
+<article>
+<h2>仓库网关 · 20 个数据字段</h2>
+<p>巴法云 whcmd 可直接发标识符和数字，如 <code>ArmedMode 1</code>。也兼容带数字 id 和 params 的 JSON。报警命令只用于下行，写 1 执行。下表列出逻辑字段，原阿里云方案用这些名称定义物模型。</p>
+<div class="info">巴法云默认包将 4 个环境值依次放在 <code>params.E</code> 中，分别为温度、湿度、气体 ADC、温度阈值。<code>IO</code> 的第 0 至 4 位依次表示火焰、人体活动、风扇、灯、SD 卡，第 5 至 6 位表示 AI 事件。A 板离线时省略环境与布防字段，第 0 至 3 位无效。气体阈值仍为 <code>GasThreshold</code>。</div>
+<table><thead><tr><th>标识符</th><th>含义</th><th>类型及范围</th><th>权限</th></tr></thead><tbody id="modelRows"></tbody></table>
+</article></section>
+<p class="foot"><a href="../B板逐项验收.html" target="_blank" rel="noreferrer">打开逐项验收清单 ↗</a>　|　电子综合设计 3 · 本地联调工具　|　数据由连接的串口提供</p>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{
+  for(const n of document.querySelectorAll('section')) n.hidden=n.id!==b.dataset.tab;
+  for(const n of document.querySelectorAll('[data-tab]')) n.classList.toggle('active',n===b);
+  requestOverview();
+};
+const attrs=[
+['Temperature','环境温度','float　−40 至 125，步长 0.1'],
+['Humidity','相对湿度','int　0 至 100'],['GasADC','气体 ADC 原始值','int　0 至 4095'],
+['Flame','火焰传感器','int　0 / 1'],['PIR','人体活动','int　0 / 1'],
+['AlarmFlags','报警位图','int　0 至 255'],['FanRelay','排风继电器','int　0 / 1'],
+['LightRelay','照明继电器','int　0 / 1'],['Armed','实际布防状态','int　0 / 1'],
+['NodeAOnline','A 板在线','int　0 / 1'],['LastCardUID','最近身份标识','text　长度 16'],
+['CardResult','0 未核验，1 合法，2 拒绝','int　0 至 2'],
+['AIVisionEvent','0 正常，1 火情，2 闯入，3 人脸','int　0 至 3'],
+['SDOnline','TF 卡已挂载','int　0 / 1'],['Simulation','1 为 B 板模拟','int　0 / 1'],
+['GasThreshold','气体阈值','int　0 至 4095'],['TempThreshold','温度阈值','float　−40 至 125，步长 0.1'],
+['ArmedMode','0 撤防，1 布防，2 自动','int　0 至 2'],['ClearAlarm','消警','int　0 / 1'],['TriggerAlarm','触发演练','int　0 / 1']];
+attrs.forEach((row,i)=>{const tr=el('modelRows').insertRow();for(const v of row.concat(i<15?'只读':'读写'))tr.insertCell().textContent=v;tr.cells[0].className='mono'});
+let port,reader,reading,closing=false;
+function print(s){const o=el('output');o.textContent=(o.textContent+s).slice(-60000);o.scrollTop=o.scrollHeight;}
+function connection(on){
+  el('status').textContent=on?'串口已连接':'串口未连接';
+  el('status').classList.toggle('on',on);
+  el('connect').textContent=on?'断开串口':'连接战舰串口';
+  el('cmdVersion').textContent=on?'请在 01 页读取状态，确认 [UI] 行有 CMD=1。':'串口未连接。请先确认 B 板固件支持短指令。';
+  resetLive(on);
+  bmStage(on?1:0);bmTail='';bmJoinHint='';
+  el('bmUplink').textContent=on?'刷卡后等 3 秒，再核对刷卡上报。':'串口已断开，等待重新连接。';
+  if(!on && bmAnswer)bmAnswer('DISCONNECTED');
+}
+async function listen(p){
+  const decoder=new TextDecoder();
+  try{reader=p.readable.getReader();
+    for(;;){const r=await reader.read();if(r.done)break;
+      const chunk=decoder.decode(r.value,{stream:true});trackBemfa(chunk);trackLive(chunk);print(chunk);}
+  }catch(e){if(!closing)print('\n串口已中断，检查 USB 线和端口。\n');}
+  finally{if(reader)reader.releaseLock();reader=null;
+    if(!closing){try{await p.close()}catch{}port=null;connection(false);}
+  }
+}
+el('connect').onclick=async()=>{
+  if(!navigator.serial){print('浏览器未提供串口功能。请改用电脑上的 Edge / Chrome 或现有串口助手。\n');return}
+  try{
+    if(port){closing=true;if(reader)await reader.cancel();await reading;await port.close();port=null;connection(false);print('\n已断开。\n');return}
+    const p=await navigator.serial.requestPort();
+    await p.open({baudRate:115200,dataBits:8,stopBits:1,parity:'none',flowControl:'none'});
+    port=p;closing=false;connection(true);print('\n已连接。可按板上 RESET 查看启动自检。\n');reading=listen(p);
+  }catch(e){print(e.name==='NotFoundError'?'未选择串口。\n':'无法操作串口，请关闭占用此端口的软件后重试。\n')}
+  finally{closing=false}
+};
+async function send(cmd){
+  if(!cmd)return;
+  if(/^BMF\s/i.test(cmd)){el('command').value='';print('请使用“03 巴法云”的专用表单，普通命令框不会发送配置。\n');return}
+  if(!el('bemfa').hidden && !port?.writable){bmNotice('请先连接战舰串口，再使用模拟或读取状态。',true);return}
+  if(!port || !port.writable){el('command').value=cmd;el('command').select();print('未发送。请先连接串口，或复制输入框中的命令。\n');return}
+  if(port.writable.locked){print('串口正在写入，请稍后再试。\n');opNote('串口正忙，请稍后重试。','warn');return}
+  let writer;
+  try{writer=port.writable.getWriter();await writer.write(new TextEncoder().encode(cmd+'\r\n'));print('› '+cmd+'\n');el('command').value='';
+    if(!el('live').hidden){
+      if(cmd!=='STATUS')lv.next=Date.now()+350;
+      if(cmd==='ENROLL')opNote('已请求录卡，请在 5 秒内刷卡。','warn');
+      else if(cmd==='LOG')opNote('已请求最近 16 条记录。');
+      else if(cmd==='PAGE')opNote('已请求翻页，等待板上页码更新。');
+      else if(cmd!=='STATUS')opNote('指令已发出，等待板上回读。');
+    }
+  }
+  catch(e){print('发送失败，请检查串口状态。\n')}
+  finally{if(writer)writer.releaseLock()}
+}
+el('terminal').onsubmit=e=>{e.preventDefault();send(el('command').value.trim())};
+for(const b of document.querySelectorAll('[data-cmd]'))b.onclick=()=>send(b.dataset.cmd);
+el('clear').onclick=()=>el('output').textContent='';
+function download(name,text){const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+el('saveLog').onclick=()=>download('BoardB-log.txt',el('output').textContent);
+const bytes=s=>new TextEncoder().encode(s);
+function cString(v){return '"'+Array.from(bytes(v),b=>b>=32&&b<127&&![34,63,92].includes(b)?String.fromCharCode(b):'\\'+b.toString(8).padStart(3,'0')).join('')+'"'}
+function configText(values){
+  const [ssid,wifi,pk,device,client,user,sig,host]=values;
+  if(values.some(s=>/[\x00-\x1f]/.test(s))||!ssid||!pk||!device||!client||!user||!sig||!host)throw Error('参数不完整或含控制字符，请检查。');
+  if(bytes(ssid).length>32||bytes(wifi).length>64)throw Error('Wi-Fi 名称或密码过长。建议先用英文热点名。');
+  if(user!==device+'&'+pk)throw Error('username 与 DeviceName&ProductKey 不一致，请核对同一台设备。');
+  if(!/^[A-Za-z0-9.-]+$/.test(host)||!host.includes('.')||host.length>128)throw Error('请仅填写 MQTT 域名，不含协议、端口、空格和路径。');
+  if(/[\\]/.test(client)||client.includes('"')||!client.includes('|'))throw Error('请从控制台复制原始 mqttClientId，不要自行加转义符。');
+  const len=s=>bytes(s.replace(/[,\\"]/g,'\\$&')).length;
+  if(pk.length+device.length>76||len(client)>222||len(user)>130||len(sig)>130||len(user)+len(sig)>208)throw Error('参数超出 1471 固件命令长度，请检查复制的值。');
+  const keys=['WIFI_SSID','WIFI_PASS','PRODUCT_KEY','DEVICE_NAME','MQTT_CLIENT_ID','MQTT_USERNAME','MQTT_PASSWD','MQTT_HOST_URL'];
+  return ['#ifndef ESP_CONFIG_H','#define ESP_CONFIG_H','/* Private configuration. Do not distribute this file or binary. */','#define MQTT_PROVIDER CLOUD_ALIYUN',...keys.map((k,i)=>'#define '+k+' '+cString(values[i])),'#define MQTT_PORT 1883','#define MQTT_USER_GET 1','#endif',''].join('\r\n');
+}
+async function saveConfig(content,r){
+  try{
+    if(window.showSaveFilePicker){
+      let handle;
+      try{handle=await window.showSaveFilePicker({suggestedName:'esp_config.h'})}
+      catch(err){if(err.name==='AbortError')throw err}
+      if(handle){
+        if(handle.name!=='esp_config.h')throw Error('请使用文件名 esp_config.h，避免改写其他文件。');
+        const file=await handle.createWritable();await file.write(content);await file.close();
+        r.textContent='已保存。确认文件位于 USER 目录，重新编译并下载 B 板。';return;
+      }
+    }
+    download('esp_config.h',content);r.textContent='已生成下载。请覆盖 USER 目录内的同名文件，再重新编译下载。';
+  }catch(err){r.textContent=err.name==='AbortError'?'已取消保存。':err.message;}
+}
+el('credentials').onreset=()=>el('configResult').textContent='';
+el('credentials').onsubmit=async e=>{
+  e.preventDefault();const r=el('configResult');r.textContent='';
+  try{await saveConfig(configText(['ssid','wifi','pk','device','client','user','signature','host'].map(id=>el(id).value)),r)}
+  catch(err){r.textContent=err.message;}
+};
+
+// The USB credentials must never go through send(), which echoes its argument.
+let bmTail='',bmAnswer=null,bmJoinHint='';
+const bmJoinErrors={
+  1:'加入热点超时。请靠近手机，保持热点设置页面打开。',
+  2:'模块报告密码错误。请核对热点密码和大小写。',
+  3:'找不到热点。请核对名称，确保开启 2.4 GHz。用 iPhone 时打开“最大兼容性”（如有）。',
+  4:'未能加入热点。请检查热点连接限制和兼容性设置。'
+};
+const bmLog=[];
+const bmStage=n=>[...el('bmStages').children].forEach((s,i)=>s.classList.toggle('done',i<n));
+function bmNotice(text,failed=false){
+  el('bmResult').textContent=text;
+  el('bmResult').toggleAttribute('data-failed',failed);
+}
+function trackBemfa(chunk){
+  const lines=(bmTail+chunk).split('\n');bmTail=lines.pop().slice(-256);
+  for(const raw of lines){
+    const s=raw.trim().split(' UID=')[0];
+    const th=s.match(/^T=\S+ .*? TH=(-?\d+\.\d+)\/(\d+) .*? Q=(\d+)/);
+    if(th)el('bmReadback').textContent='上次回读 · 温度阈值 '+th[1]+' ℃，气体阈值 '+th[2]+'，排队指令 '+th[3]+' 条。';
+    if(s.startsWith('[UI]'))el('cmdVersion').textContent=/\bCMD=1\b/.test(s)?'已识别短指令固件 · 直接发送标识符和数字即可。':'本次状态未见 CMD=1。请更新 B 板固件或使用原 JSON 示例。';
+    if(!th&&!/^\[(ESP|ESP8266|BMF|CLOUD|BOOT|SIM|RF)\] /.test(s))continue;
+    if(bmAnswer && /^\[BMF\] (READY|BUSY)$/.test(s))bmAnswer(s.slice(6));
+    if(s.startsWith('[BOOT]')||s==='[ESP] ATE0'){bmStage(1);bmJoinHint=''}
+    if(s==='[ESP] CWJAP'){bmJoinHint='';bmNotice('正在加入热点，请保持热点开启，等待本轮结果。')}
+    const joinError=s.match(/^\[ESP\] \+CWJAP:([1-4])$/);
+    if(joinError)bmJoinHint=bmJoinErrors[joinError[1]];
+    if(s==='[ESP] CWJAP no reply (20s)')bmJoinHint='等待 20 秒仍未收到配网结果。请检查模块供电和串口。';
+    if(s==='[ESP] Module busy')bmJoinHint='ESP 正忙，请等待上一条指令结束。';
+    if(s==='[ESP] WIFI CONNECTED')bmNotice('已连接热点，等待获取 IP。');
+    if(s==='[ESP] WIFI GOT IP')bmNotice('已获得 IP，等待模块确认。');
+    if(s==='[ESP] USERCFG'){bmStage(2);bmJoinHint='';bmNotice('配网完成，正在配置 MQTT。')}
+    if(s==='[ESP] SUB_SET')bmStage(3);
+    if(s==='[ESP] MQTT ONLINE'){bmStage(4);bmNotice('MQTT 已连接，等待首条状态。')}
+    if(s==='[BMF] whstate matched')el('bmUplink').textContent='已收到与本次发送内容相同的 whstate。请核对刷卡结果和编号。';
+    if(s==='[ESP] PUB_CHECK')bmNotice('状态包已回读，正在核实 MQTT 订阅。请保持当前连接。');
+    if(s==='[BMF] whstate verified by echo and subscription'){
+      bmStage(5);bmNotice('状态包已回读，MQTT 订阅正常。');
+    }
+    if(s==='[ESP] BEMFA whstate / whcmd / whack')bmNotice('B 板已接收本次配置，等待热点和 MQTT 连接。');
+    if(s==='[BMF] whstate sent'){
+      bmStage(5);bmNotice('已确认首条状态发出。到巴法云查看 whstate，再测试 whcmd。');
+    }
+    const post=s.match(/^\[BMF\] TX id=(\d+) bytes=(\d+) A=([01]) CardResult=([012]) format=(COMPACT|MINI|FULL) SUB=([01]) RXid=(\d+)$/);
+    if(post){
+      const [,id,count,a,card,fmt,sub,rx]=post;
+      const name={COMPACT:'默认包',MINI:'短包',FULL:'旧格式'}[fmt];
+      const result=['尚未核验','合法签到','拒绝签到'][Number(card)];
+      const echo=sub==='0'?'回读订阅未开启':rx==='0'?'尚无匹配回读':rx===id?'已回读同一包 #'+rx:'最近回读 #'+rx;
+      el('bmUplink').textContent=id==='0'?'尚未收到 ESP 发送确认。':
+        name+' #'+id+' · '+count+' 字节 · A 板'+(a==='1'?'在线':'离线')+' · '+result+' · '+echo;
+    }
+    if(s.startsWith('[BMF] Next whstate '))el('bmUplink').textContent='上报格式切换中。请等 5 秒后核对刷卡上报。';
+    if(s==='[BMF] Configure Bemfa first')el('bmUplink').textContent='请先连接巴法云。';
+    if(s.startsWith('[BOOT]')||s==='[ESP] ATE0'||s.startsWith('[ESP] Failed at '))
+      el('bmUplink').textContent='等待本次连接的发送确认。';
+    if(s==='[BMF] INVALID')bmNotice('B 板拒绝了配置。请核对热点和 UID。',true);
+    if(s.startsWith('[ESP] Failed at ')){
+      const phase=s.slice(16).split(',')[0];
+      bmStage(1);
+      if(phase==='PUB_DATA'||phase==='PUB_CHECK')bmJoinHint='请保留 PUB_DATA 或 PUB_CHECK 前后的记录，检查是否回读成功或连接中断。';
+      bmNotice(phase+' 失败，5 秒后自动重试。'+(bmJoinHint|| (phase==='CWJAP'?'检查热点、密码和 2.4 GHz 频段。':
+        phase==='MQTTCONN'?'检查 UID、热点外网和 9501 端口。':'请查看下方进度和串口记录。')),true);
+    }
+    bmLog.push(s);if(bmLog.length>7)bmLog.shift();
+    const out=el('bmTrace');out.textContent=bmLog.join('\n');out.scrollTop=out.scrollHeight;
+  }
+}
+function bmValues(){
+  const ssid=el('bmSsid').value,pwd=el('bmWifi').value,uid=el('bmUid').value.trim();
+  if(!ssid||bytes(ssid).length>32||bytes(pwd).length>64||/[\x00-\x1f]/.test(ssid+pwd))
+    throw Error('热点名称须为 1 至 32 字节，密码最多 64 字节，不含控制字符。');
+  if(!/^[A-Za-z0-9_-]{16,48}$/.test(uid))throw Error('请复制完整的巴法云用户私钥 UID，不能使用星号、登录密码或卡号。');
+  return {ssid,pwd,uid};
+}
+const hexBytes=s=>Array.from(bytes(s),b=>b.toString(16).padStart(2,'0')).join('');
+function bmConfig(v){
+  return ['#ifndef ESP_CONFIG_H','#define ESP_CONFIG_H','/* PRIVATE. Keep this file and its binary local. */',
+    '#define MQTT_PROVIDER CLOUD_BEMFA','#define WIFI_SSID '+cString(v.ssid),'#define WIFI_PASS '+cString(v.pwd),
+    '#define PRODUCT_KEY ""','#define DEVICE_NAME ""','#define MQTT_CLIENT_ID '+cString(v.uid),
+    '#define MQTT_USERNAME ""','#define MQTT_PASSWD ""','#define MQTT_HOST_URL BEMFA_HOST',
+    '#define MQTT_PORT BEMFA_PORT','#define MQTT_USER_GET 0','#endif',''].join('\r\n');
+}
+el('bmSave').onclick=async()=>{
+  try{const cfg=bmConfig(bmValues());bmNotice('选择 USER/esp_config.h');await saveConfig(cfg,el('bmResult'))}
+  catch(e){bmNotice(e.message,true)}
+};
+for(const b of document.querySelectorAll('[data-short]')){
+  const target=el('bmCopyStatus');
+  b.setAttribute('aria-label','复制'+b.parentNode.firstElementChild.textContent+'指令');
+  b.onclick=async()=>{
+    let line=b.dataset.short;
+    if(b.dataset.field){
+      const field=el(b.dataset.field);
+      if(!field.checkValidity() || !/^-?\d+(?:\.\d)?$/.test(field.value)){
+        target.textContent=field.id==='bmTemp'?'请填 −40～125 ℃，最多一位小数。':'请填 0～4095 的整数。';
+        field.focus();return;
+      }
+      line+=' '+Number(field.value);
+    }
+    try{
+      await navigator.clipboard.writeText(line);
+      target.textContent='已复制 '+line+'，请粘贴到 whcmd。';
+    }catch{
+      target.textContent=line;
+      const r=document.createRange();r.selectNodeContents(target);
+      const selection=getSelection();selection.removeAllRanges();selection.addRange(r);
+    }
+  };
+}
+el('bmNewId').onclick=()=>{el('bmExample').textContent=JSON.stringify({id:String(Date.now()),params:{GasThreshold:900}})};
+el('bmForm').onreset=()=>bmNotice('已清空本页输入，设备的联网状态保持不变。');
+el('bmForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(!port?.writable||!reading)return bmNotice('请先连接战舰串口。尚未发送配置。',true);
+  if(el('bmConnect').disabled)return;
+  let v;
+  try{v=bmValues()}catch(err){return bmNotice(err.message,true)}
+  const active=port;
+  let writer,timer;
+  el('bmConnect').disabled=true;el('bmSave').disabled=true;
+  try{
+    writer=active.writable.getWriter();
+    const reply=new Promise(resolve=>{bmAnswer=resolve;timer=setTimeout(()=>resolve('TIMEOUT'),2600)});
+    bmNotice('正在确认串口连接的是新版 B 板。');
+    await writer.write(bytes('BMF?\r\n'));
+    const state=await reply;
+    if(state!=='READY'||port!==active||!reading)return bmNotice(state==='BUSY'?
+      '设备正在联网或已有指令待确认。需要换网时请先按 B 板 RESET，再连接。':
+      '没有收到新版 B 板的确认，配置未发送。请核对固件、串口并等待启动完成。',true);
+    const data=bytes('BMF '+hexBytes(v.ssid)+' '+hexBytes(v.pwd)+' '+v.uid+'\r\n');
+    bmNotice('已发送到本机串口，等待 B 板回应。');
+    await writer.write(data);
+    el('bmWifi').value='';el('bmUid').value='';
+  }catch{bmNotice('串口写入未完成，请确认板子仍连接且串口空闲。',true)}
+  finally{clearTimeout(timer);bmAnswer=null;if(writer)writer.releaseLock();
+    el('bmConnect').disabled=false;el('bmSave').disabled=false;accessKeys();}
+};
+
+// Read-only polling is scoped to the overview. No credentials or raw input are
+// stored here. Every value originates in a line received from the serial device.
+const lv={tail:'',head:null,last:null,at:0,next:0,automatic:true,history:[],events:[],logUntil:0,mode:''};
+const writeText=(id,value,tone)=>{const n=el(id); n.textContent=value; if(tone)n.dataset.tone=tone;else delete n.dataset.tone;};
+const statusTone=(id,text,tone='idle')=>writeText(id,text,tone);
+const alarmNames=['火情','燃气','闯入','演练或扩展','非法刷卡','A 板离线'];
+const actionNames=['','请求消警','触发演练','布防','撤防','恢复自动布防','修改阈值','控制继电器'];
+const namesOf=bits=>alarmNames.filter((_,i)=>bits & (1<<i)).join('、');
+const dashboardKeys=()=>[...document.querySelectorAll('#live [data-cmd]')];
+function opNote(message,tone='idle'){statusTone('operationNote',message,tone)}
+function accessKeys(){
+ const active=Boolean(port?.writable && !closing && !el('bmConnect').disabled),sim=lv.last?.mode==='SIM';
+ for(const b of dashboardKeys())b.disabled=!active || Boolean(b.closest('#simKeys')&&!sim) || (b.id==='modeButton'&&!lv.last);
+ const mode=el('modeButton');mode.textContent=sim?'退出模拟':'进入模拟'; mode.dataset.cmd=sim?'SIM OFF':'SIM ON';
+}
+function plot(id,value,cut){
+ const lo=id==='T'?-40:0,hi=id==='G'?4095:id==='T'?125:100;
+ const pct=v=>Math.max(0,Math.min(100,(Number(v)-lo)*100/(hi-lo)));
+ const ok=value!==undefined&&value!==null&&Number.isFinite(+value);
+ writeText('m'+id,ok?value:'—');
+ el('fill'+id).style.width=ok?pct(value)+'%':'0%';
+ const mark=ok&&cut!=null&&Number.isFinite(+cut);
+ if (id!=='H') writeText('th'+id,mark?'阈值 '+cut+(id==='T'?' ℃':''):'阈值 —');
+ el('cut'+id).hidden=!mark;
+ if(mark)el('cut'+id).style.left=pct(cut)+'%';
+ el('metric'+id).toggleAttribute('data-exceeds',mark&&Number(value)>=Number(cut));
+ const data=lv.history.map(s=>Number(s[id]));
+ const min=Math.min(...data),max=Math.max(...data);
+ el('line'+id).setAttribute('d',ok&&data.length>1 ? data.map((v,i)=>(i?'L':'M')+(i*126/(data.length-1)+1).toFixed(1)+' '+(max===min?20:36-32*(v-min)/(max-min)).toFixed(1)).join(' '):'');
+}
+function clearDashboard(connected,reason){
+ lv.last=lv.head=null; lv.mode=''; lv.at=0;lv.history=[];lv.next=Date.now()+180;
+ statusTone('lvMode',connected?'等待回读':'数据源待连接');
+ statusTone('lvA','A 板待连接');statusTone('lvCloud','云端待连接');statusTone('lvArm','布防未知');
+ statusTone('enrollState','等待读卡器');writeText('liveClock','--:--:--');writeText('fresh','板上时间');
+ el('liveBanner').dataset.tone=reason?'warn':'idle';
+ writeText('liveAlarm',reason||(connected?'正在读取设备':'等待串口连接'));
+ writeText('liveDesc',connected?'请确认 B 板已上电，必要时按 RESET 后读取状态。':'连接战舰串口后自动读取 B 板。没有 A 板时，可选择“进入模拟”。');
+ el('shieldMark').setAttribute('d','M12 7v6m0 3v.2');
+ for (const id of ['T','H','G'])plot(id);
+ for(const n of document.querySelectorAll('#live dd'))writeText(n.id,'—');
+ writeText('pageHint','双屏同步翻页');writeText('sampleCount','等待首包数据');
+ writeText('cardHint','长按 WK_UP 两秒开始录卡。录卡完成后移开卡片，再刷一次签到。');
+ writeText('lvResponse','可在巴法云页核对状态上报和指令回读。');
+ opNote(connected?'正在等待板上状态。':'连接串口后，可翻页、录卡或启动单板演示。');
+ el('operate').open=false;accessKeys();
+}
+function resetLive(on){
+ lv.tail='';lv.logUntil=0;lv.events=[];renderEvents();clearDashboard(on);
+ if(on)takeReading();
+}
+function renderEvents(){
+ const ol=el('events'); ol.replaceChildren();
+ if(!lv.events.length){
+   const li=document.createElement('li');li.className='empty';li.textContent='等待刷卡、报警或指令回执';ol.append(li);
+ }
+ for(const e of lv.events){
+   const li=document.createElement('li');li.dataset.tone=e.tone;
+   for(const [tag,text] of [['span',e.time],['b',e.what],['code',e.note]]){
+     const node=document.createElement(tag);node.textContent=text;li.append(node);
+   }
+   ol.append(li);
+ }
+}
+function addEvent(line){
+ const [stamp,kind,id,result,,,,alarm]=line.split(',');
+ const sim=kind.startsWith('SIM_'), name=kind.replace(/^SIM_/,''), pass=result==='OK';
+ let what='',note='',tone='idle';
+ if (name==='CARD'||name==='FACE'){
+  what=(name==='CARD'?'刷卡':'人脸')+(pass?'签到通过':'签到拒绝');note=id;tone=pass?'good':'bad';
+ } else if(name==='ENROLL'){
+  what=({KNOWN:'卡片已在白名单',ADDED:'录卡成功',FULL:'白名单已满'})[result]||'录卡';note=id;tone=result==='FULL'?'warn':'good';
+ } else if(name==='COMMAND'){
+  const [cmd,seq,ok]=result.split('-');
+  what=(cmd==='04'?'撤防或临时豁免':actionNames[parseInt(cmd,16)]||'控制指令')+(ok==='ACK'?'已确认':'未确认');note='#'+seq;tone=ok==='ACK'?'good':'bad';
+ } else if(name==='LINK'){
+  what=result==='LOST'?'A 板通信中断':'A 板恢复在线';tone=result==='LOST'?'warn':'good';
+ } else if(name==='ALARM'){
+  what=result==='CLEAR'?'报警已解除':(namesOf(Number(alarm)&63)||'报警变化');
+  tone=result==='CLEAR'?'good':'bad';
+ } else if(name==='MODE')what=result==='SIM'?'切换到模拟模式':'切换到无线采集';
+ else if(name==='CLOUD')what='远程指令已排队';
+ else if(name==='KEY')what='按下消音键';
+ else if(name==='MUTE')what=result==='ON'?'A 板已消音':'A 板恢复声音';
+ else if(name==='AI_FIRE'||name==='AI_PIR')what=name==='AI_FIRE'?'视觉火情':'视觉闯入';
+ else return;
+ const event={line,time:stamp.slice(11),what:(sim?'模拟 · ':'')+what,note,tone};
+ lv.events=[event,...lv.events.filter(e=>e.line!==line)].slice(0,16);renderEvents();
+ if(Date.now()>lv.logUntil) {
+  opNote(what+(note?' · '+note:''),tone);lv.next=Math.min(lv.next,Date.now()+280);
+ }
+}
+function renderLive(s,extra=false){
+ const sim=s.mode==='SIM',ok=s.A==='1',changed=lv.mode!==s.mode;
+ if(changed||!ok)lv.history=[];
+ if(changed)el('operate').open=sim;
+ lv.mode=s.mode;lv.last=s;lv.at=Date.now();
+ if(ok&&!extra){lv.history.push({...s,G:s.Gas});if(lv.history.length>40)lv.history.shift()}
+ const flag=parseInt(s.Alarm,16)&63, [tt,gg]=s.TH.split('/');
+ writeText('liveClock',s.time);
+ writeText('fresh',s.RTC==='1'?'已对时':'板上时间');
+ statusTone('lvMode',sim?'模拟数据':'无线采集',sim?'sim':'live');
+ statusTone('lvA',ok?(sim?'模拟 A 板在线':'A 板在线'):(flag&32?'A 板离线':'等待 A 板'),ok?'good':'warn');
+ const cloud=s.Cloud!=null?s.Cloud==='1':/^(ONLINE|PUB_)/.test(s.ESP);
+ statusTone('lvCloud',cloud?'云端在线':s.ESP==='OFF'?'云端未启用':s.ESP==='RETRY'?'云端重连中':'云端连接中',cloud?'good':s.ESP==='RETRY'?'warn':'idle');
+ statusTone('lvArm',ok?(s.Manual==='1'?'手动':'')+(s.Armed==='1'?'已布防':'已撤防'):'布防未知',ok&&s.Armed==='1'?'good':ok?'warn':'idle');
+ const bits=!ok && s.Local!==undefined ? Number(s.Local) : flag;
+ const stale=!ok && ((flag&15)&~bits);
+ const alerts=namesOf(bits);
+ const tone=bits&23?'bad':bits?'warn':ok?'good':'idle';
+ el('liveBanner').dataset.tone=tone;
+ writeText('liveAlarm',alerts||(ok?'环境监测正常':'等待 A 板数据'));
+ el('shieldMark').setAttribute('d',ok&&!bits?'M8 12l3 3 5-6':'M12 7v6m0 3v.2');
+ let reason=!ok ? (sim?'恢复模拟链路后自动更新。':s.RFchip==='1'?'无线模块已就绪。检查 A 板供电或进入模拟。':'请断电后检查无线模块和插座方向。') :
+ bits&7?'请核查报警源。消音后仍显示未解除的报警。': bits&16?'卡片未授权，核对巡更白名单。':bits&8?'演练或扩展报警，按 KEY1 请求消警。':
+ Number(s.Bypass)>0?'巡更豁免剩余 '+s.Bypass+' 秒，火情与燃气报警仍有效。':
+ sim?'环境数据来自 B 板模拟，真实无线收发已暂停。':'已收到 A 板数据，当前没有报警。';
+ if(stale)reason='上次报警为'+namesOf(stale)+'。'+reason;
+ if(s.Mute==='1')reason='本机已消音。'+reason;else if(ok&&s.AMute==='1')reason='A 板已消音。'+reason;
+ writeText('liveDesc',reason);
+ plot('T',ok?s.T:null,tt);plot('H',ok?s.H:null);plot('G',ok?s.Gas:null,gg);
+ writeText('sampleCount',ok?'趋势 · 最近 '+lv.history.length+' 次读取':'环境数据暂不可用');
+ for(const [id,key,yes,no,warn] of [['flameVal','Flame','检出','未检出',true],['pirVal','PIR','检出','未检出',false],['fanVal','Fan','开启','关闭'],['lightVal','Light','开启','关闭']]){
+  const has=ok&&s[key]!=null, on=s[key]==='1';writeText(id,has?(on?yes:no):'—',has&&on?(warn?'bad':'good'):'idle');
+ }
+ const r=+s.Result,rc=s.RC&&!['00','FF'].includes(s.RC);
+ writeText('lastUID',s.UID||'—');writeText('lastCard',r===1?'签到通过':r===2?'签到拒绝':s.UID&&s.Result==='0'?'录卡记录':'—',r===1?'good':r===2?'bad':'idle');
+ writeText('lvCount',s.Cards+' / 12');writeText('lvVisits',s.Visits!=null?s.Visits+' 次':'—');
+ statusTone('enrollState',+s.Enroll?'等待刷卡 · '+s.Enroll+' 秒':rc?'读卡器就绪':'读卡器未就绪',+s.Enroll?'warn':rc?'good':'idle');
+ writeText('cardHint',+s.Enroll?'请将新卡靠近读卡器，按 KEY1 可取消。':+s.Bypass?'巡更豁免剩余 '+s.Bypass+' 秒。':'长按 WK_UP 两秒开始录卡。录卡完成后移开卡片，再刷一次签到。');
+ writeText('pageHint',s.Page?(['','环境监测','门禁巡更','设备状态'][Number(s.Page)]||'双屏')+' · '+s.Page+'/3':'双屏同步翻页');
+ writeText('rfState',s.RFchip==='1'?'自检通过':'未就绪',s.RFchip==='1'?'good':'warn');
+ writeText('rxState',(sim?'模拟 ':'')+(s.RX??'—'));
+ writeText('rcState',rc?'已识别 · '+s.RC:'未就绪',rc?'good':'warn');
+ writeText('screenState',s.OLED&&s.OLED!=='00'?'OLED · '+s.OLED:'未识别');
+ writeText('lcdState',s.Screen==='1'?'NT35510':s.Screen==='0'?'未识别 · '+s.LCD:'—',s.Screen==='1'?'good':s.Screen==='0'?'warn':'idle');
+ writeText('sdState',s.SD==='1'?'存储卡':'内存缓存',s.SD==='1'?'good':'warn');
+ writeText('badState',(s.Bad??'—')+' / '+(s.TXfail??'—'));writeText('queueState',s.Q+' / '+s.Fail);
+ writeText('ackState',ok?'#'+s.ACK:'—');writeText('ramState',(s.RAM??'—')+' / 16');
+ writeText('lvResponse',s.SD==='1'?'日志写入 PATROL.CSV。':'日志暂存在内存中，断电会清空。');
+ if(extra && /^已请求翻页/.test(el('operationNote').textContent))
+   opNote('当前页面为'+el('pageHint').textContent+'。','good');
+ if(+s.Enroll)opNote('录卡中，请在 '+s.Enroll+' 秒内刷卡。','warn');
+ else if(+s.Q)opNote('有 '+s.Q+' 条指令等待 A 板确认。','warn');
+ else if(extra && /^录卡中|^已请求录卡/.test(el('operationNote').textContent))
+   opNote('录卡窗口已结束，核对最近事件中的录卡结果。');
+ else if(extra && /^指令已发出|^有 \d+ 条指令/.test(el('operationNote').textContent))
+   opNote('已收到最新状态，操作结果请核对报警栏和最近事件。');
+ else if(changed||/^正在等待|^正在读取/.test(el('operationNote').textContent))
+   opNote(sim?'模拟已开启，可以进行单板演示。':'无线采集模式，按 KEY0 同步翻页。','good');
+ if(extra && +s.LastCmd){
+   const act=s.Exempt==='1'?'巡更豁免':actionNames[+s.LastCmd]||'控制指令';
+   if(+s.LastCmd===4 && s.CmdOK==='1' && s.Exempt!==undefined){
+      const e=lv.events.find(v=>v.note==='#'+s.ACK && v.what.endsWith('撤防或临时豁免已确认') && v.what.startsWith('模拟')===sim);
+      if(e){e.what=(sim?'模拟 · ':'')+act+'已确认';renderEvents()}
+   }
+   writeText('lvResponse','最近操作为'+act+'，'+(s.CmdOK==='1'?'已确认。':'未确认。')+(s.SD==='1'?'日志已写入存储卡。':'内存日志断电清空。'));
+ }
+ accessKeys();
+}
+function trackLive(chunk){
+ const parts=(lv.tail+chunk).split('\n');lv.tail=parts.pop().slice(-500);
+ for(const raw of parts){
+  const line=raw.trim();
+  if(line.startsWith('[BOOT] Board B')){lv.events=[];renderEvents();clearDashboard(true);continue}
+  if(line.startsWith('Time,Event,CardUID,')){lv.logUntil=Date.now()+450;opNote('已读取板上日志，按时间倒序显示。');continue}
+  if(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,/.test(line)){addEvent(line);continue}
+  const header=line.match(/^\[(SIM|RF)\] (\d\d:\d\d:\d\d) A=[01] RFchip=[01](?: |$)/);
+  const values=()=>Object.fromEntries(Array.from(line.matchAll(/(?:^| )([A-Za-z]+)=([^\s]*)/g),v=>[v[1],v[2]]));
+  if(header){lv.head={...values(),time:header[2],mode:header[1],start:Date.now()};continue}
+  if(line.startsWith('T=') && lv.head){
+    const s={...lv.head,...values()};lv.head=null;
+    if(Date.now()-s.start<2500 && /^-?\d+\.\d+\/\d+$/.test(s.TH)&&/^[\dA-Fa-f]{2}$/.test(s.Alarm)
+        && ['T','H','Gas','Armed','Cards','Q','Fail','ACK'].every(k=>s[k]!==undefined&&s[k]!==''&&Number.isFinite(+s[k]))){
+      renderLive(s);
+    }
+    continue;
+  }
+  if(line.startsWith('[UI] ')&&lv.last&&Date.now()-lv.at<1500) {
+    const ui=values();if(!/^[123]$/.test(ui.Page))continue;
+    renderLive({...lv.last,...ui},true);continue;
+  }
+  if(line.startsWith('Unknown/disabled'))opNote('指令不可用。模拟操作需要先进入模拟模式。','warn');
+ }
+}
+function overviewActive(){
+ return !el('live').hidden && !document.hidden && lv.automatic && !closing && port?.writable &&
+     !port.writable.locked && !el('bmConnect').disabled;
+}
+async function takeReading(){
+ if(!overviewActive())return;
+ lv.next=Date.now()+1500;
+ let w;try{
+   w=port.writable.getWriter();await w.write(new TextEncoder().encode('STATUS\r\n'));
+ }catch{opNote('读取失败，请检查串口。','warn')}finally{if(w)w.releaseLock()}
+}
+function requestOverview(){
+ if(!el('live').hidden){accessKeys();if(lv.automatic)takeReading()}
+}
+setInterval(()=>{
+ const now=Date.now();
+ if(lv.last && now-lv.at>6000 && lv.automatic)clearDashboard(true,'数据已过期，等待新状态');
+ if(now>=lv.next&&overviewActive())takeReading();
+},250);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)requestOverview()});
+el('autoRead').onclick=()=>{
+ lv.automatic=!lv.automatic;
+ el('autoRead').textContent='自动刷新 · '+(lv.automatic?'开':'关');
+ el('autoRead').setAttribute('aria-pressed',String(lv.automatic));
+ if(lv.automatic){opNote('正在读取设备状态。');requestOverview();}
+ else opNote('已暂停自动刷新。当前数值是上次读数，点击“读取状态”可手动更新。','warn');
+};
+el('toBench').onclick=()=>document.querySelector('[data-tab=bench]').click();
+el('toCloud').onclick=()=>document.querySelector('[data-tab=bemfa]').click();
+accessKeys();
+
+
+</script>
+</body></html>
