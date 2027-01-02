@@ -1,0 +1,7 @@
+OBJ/
+**/DebugConfig/
+*.uvguix.*
+*.uvoptx
+*.bak
+__pycache__/
+# Do not publish a configured copy of USER/esp_config.h.

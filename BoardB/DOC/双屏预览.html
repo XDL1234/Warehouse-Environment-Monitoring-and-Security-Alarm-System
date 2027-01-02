@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none';connect-src 'none'">
+<title>仓库环境监测 · 双屏预览</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:#edf3f5;color:#122f3b;margin:0}
+main{max-width:1096px;padding:30px 32px;margin:0 auto;display:grid;grid-template-columns:minmax(340px,1fr) minmax(330px,480px);gap:62px;align-items:center}
+small{font-size:13px;letter-spacing:1px;font-weight:600;color:#006e60}
+h1{font-size:28px;letter-spacing:.5px;margin:6px 0}p{color:#4b646e;margin:4px 0 18px;font-size:15px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+button{padding:9px 4px;border:1px solid #cbdae1;border-radius:8px;color:inherit;background:white;font:inherit;font-size:15px;font-weight:550;cursor:pointer}
+button[aria-pressed=true]{background:#00695e;color:white;border-color:#00695e}button:hover{border-color:#00857a}button:focus-visible{outline:3px solid #eaab32}
+h2{font-size:20px;margin:0 0 6px}article{background:white;border:1px solid #dae7eb;border-radius:14px;padding:20px}article p{min-height:48px;margin-bottom:0}
+#small{display:block;background:#000;image-rendering:pixelated;width:min(100%,384px);margin:12px auto 0;box-shadow:0 0 0 5px #12191b}
+figure{margin:0;min-width:0}#big{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 104px);margin:auto;box-shadow:0 0 0 7px #0f2028,0 9px 34px #112a3933;border-radius:5px}
+figcaption{text-align:center;font-size:14px;color:#48626e;margin-top:18px}
+#caption{margin:14px 0 0}a{color:#00685f;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:790px){main{display:flex;flex-direction:column;align-items:stretch;gap:30px;padding:22px 16px}#big{max-width:min(97%,480px);max-height:none}nav{margin:12px 0}article{padding:14px}h1{font-size:23px}article p{min-height:0}}
+</style>
+<main><div><small>战舰 B 板　/　离线预览</small><h1>仓库环境监测</h1>
+<p>以下画面来自固件绘图程序，采用测试数据。切换预览不会操作开发板或连接云端。</p>
+<nav id="options" aria-label="演示场景"></nav>
+<article aria-live="polite"><h2 id="title"></h2><p id="info"></p></article>
+<figure><img alt="OLED 中文页面" id="small" src="preview/home-oled.png"><figcaption>0.96 寸 OLED　·　128 × 64</figcaption></figure>
+<p id="caption"><a href="../B板联调台.html">打开串口监测总览 ↗</a></p>
+</div>
+<figure><img id="big" src="preview/home.png" alt="LCD 中文界面"><figcaption>4.3 寸 NT35510　·　480 × 800　·　实体按键操作</figcaption></figure>
+</main>
+<script>
+const scenes=[
+['home','环境监测','首页可对照温度、湿度和燃气采样值。燃气条上的竖线表示报警阈值，单位为 ADC 计数。'],
+['patrol','门禁巡更','按 KEY0 翻页，查看白名单数量、签到次数、最近两次巡更时间和核验结果。'],
+['devices','设备状态','核对无线模块、读卡器、小屏和云连接。没插 TF 卡时，内存保留最近 16 条日志。'],
+['enroll','录入新卡','长按 WK_UP 两秒，屏幕提示后五秒内刷一张新卡。按 KEY1 可取消录卡并消音。'],
+['pass','签到通过','录卡完成后移开卡片，等三秒再刷。白名单匹配时，屏幕显示通过和卡号。'],
+['denied','拒绝签到','陌生卡会触发五秒非法刷卡报警，巡更记录中标为拒绝。'],
+['exempt','巡更豁免','布防时合法签到，收到 A 板确认后临时豁免闯入报警 30 秒。布防状态保持，火情与燃气报警仍有效。'],
+['alarm-enroll','并发报警','测试画面同时模拟火情、燃气和闯入。录卡提示在下方显示，顶栏保留报警。小屏优先显示火情。'],
+['offline','A 板离线','超过三秒未收到有效状态时，采样读数改为横线。按 KEY1 可以本地消音，恢复通信后自动更新。']
+];
+const el=id=>document.getElementById(id);
+function show(i){
+ const [name,title,note]=scenes[i];
+ el('small').src='preview/'+name+'-oled.png';el('big').src='preview/'+name+'.png';
+ el('title').textContent=title;el('info').textContent=note;
+ [...el('options').children].forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
+}
+scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[1];b.onclick=()=>show(i);el('options').append(b)});
+show(0);
+</script></html>
